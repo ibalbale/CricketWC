@@ -46,7 +46,7 @@ public class Phase3SelfTest : MonoBehaviour
             Director.Bat.TrySwing(1f, 0.28f, ShotKind.Drive);
         }
 
-        if (Director != null && Director.Fielders != null && Director.Fielders.LastDive)
+        if (Director != null && Director.Fielders != null && (Director.Fielders.LastDive || Director.Fielders.LastCatch))
         {
             dove = true;
         }

@@ -16,12 +16,13 @@ Phase 1 greybox is in `Assets/Scenes/GreyboxPitch.unity`:
 - Regulation pitch and stumps
 - A visible bat, a bright ball with trail and ground shadow, bounce, bat contact, and stump collision
 - Timing meter and broadcast, batter, and bowler cameras
-- Batter movement, defend / drive / pull / cut, bowling line and length, and fielders that chase, dive, and return the ball
-- Original humanoid players in Harbor Kings and Ridge Falcons kits
+- Batter movement, defend / drive / pull / cut, bowling line and length, and fielders that chase, dive, catch, and throw at the stumps
+- Original humanoid players in Harbor Kings and Ridge Falcons kits, with the batter holding the bat
+- Fast, medium, spin, yorker, and bouncer deliveries
 - Kingswater Oval greybox with stands, pavilion, sight screens, floodlights, fictional hoardings, harbor skyline, and a crowd
 - A short 5-over innings score
 
-Open the repository root in Unity Hub with Unity `6000.7.1f1`, then open `GreyboxPitch` and press Play. You start batting for Harbor Kings. Space bowls. A/D moves on the crease. 1 defend, 2 drive, 3 pull, 4 cut. Space or a shot key plays the stroke when the marker is in the yellow. B switches to bowling: A/D sets line, W/S sets length, Space bowls. C cycles cameras. R starts the innings again.
+Open the repository root in Unity Hub with Unity `6000.7.1f1`, then open `GreyboxPitch` and press Play. You start batting for Harbor Kings. Space bowls. A/D moves on the crease. 1 defend, 2 drive, 3 pull, 4 cut. Space or a shot key plays the stroke when the marker is in the yellow. A catch before the bounce is out. After a hit the batters run, and fielders throw at the stumps. B switches to bowling: A/D sets line, W/S sets length, Q changes delivery type, Space bowls. C cycles cameras. R starts the innings again.
 
 ## Identity check
 

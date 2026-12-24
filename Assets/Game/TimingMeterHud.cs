@@ -41,7 +41,7 @@ public class TimingMeterHud : MonoBehaviour
         string camera = Director.Cameras != null ? Director.Cameras.Mode.ToString() : "Broadcast";
         string shot = Director.BatterControl != null ? Director.BatterControl.SelectedShot.ToString() : "Drive";
         GUI.Label(new Rect(28f, 22f, 656f, 24f), "Kingswater Oval   Harbor Kings vs Ridge Falcons", titleStyle);
-        GUI.Label(new Rect(28f, 46f, 656f, 24f), Director.ScoreText + "   " + role + "   Camera: " + camera + "   Shot: " + shot, bodyStyle);
+        GUI.Label(new Rect(28f, 46f, 656f, 24f), Director.ScoreText + "   " + role + "   " + Director.DeliveryText + "   Camera: " + camera + "   Shot: " + shot, bodyStyle);
         GUI.Label(new Rect(28f, 72f, 656f, 96f), Director.HelpText, bodyStyle);
 
         const float width = 460f;

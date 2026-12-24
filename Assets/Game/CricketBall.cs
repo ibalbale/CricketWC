@@ -9,6 +9,7 @@ public class CricketBall : MonoBehaviour
     public bool WasHit { get; private set; }
     public bool HasBouncedAfterHit { get; private set; }
     public bool IsHeld { get; private set; }
+    public bool ThrownByFielder { get; private set; }
     public int BounceCount { get; private set; }
 
     SphereCollider sphere;
@@ -31,6 +32,7 @@ public class CricketBall : MonoBehaviour
         WasHit = false;
         HasBouncedAfterHit = false;
         IsHeld = false;
+        ThrownByFielder = false;
         BounceCount = 0;
         transform.SetParent(null, true);
         Body.isKinematic = false;
@@ -57,6 +59,7 @@ public class CricketBall : MonoBehaviour
         WasHit = true;
         HasBouncedAfterHit = false;
         IsHeld = false;
+        ThrownByFielder = false;
         transform.SetParent(null, true);
         Body.isKinematic = false;
         Body.linearVelocity = velocity;
@@ -76,6 +79,7 @@ public class CricketBall : MonoBehaviour
     public void ReleaseThrow(Vector3 velocity)
     {
         IsHeld = false;
+        ThrownByFielder = true;
         transform.SetParent(null, true);
         Body.isKinematic = false;
         Body.linearVelocity = velocity;
@@ -88,6 +92,19 @@ public class CricketBall : MonoBehaviour
         {
             transform.position = transform.parent.position + Vector3.up * 1.15f + transform.parent.forward * 0.25f;
         }
+    }
+
+    void FixedUpdate()
+    {
+        if (IsHeld || Body == null || Body.isKinematic || !HasBouncedAfterHit)
+        {
+            return;
+        }
+
+        Vector3 velocity = Body.linearVelocity;
+        velocity.x *= 0.978f;
+        velocity.z *= 0.978f;
+        Body.linearVelocity = velocity;
     }
 
     void OnCollisionEnter(Collision collision)

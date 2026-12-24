@@ -41,9 +41,9 @@ public class GreyboxBootstrap : MonoBehaviour
         GameObject ground = new GameObject("Ground");
         ground.transform.position = new Vector3(0f, -1f, 0f);
         BoxCollider groundBox = ground.AddComponent<BoxCollider>();
-        groundBox.size = new Vector3(PitchDimensions.OutfieldRadius * 2.2f, 2f, PitchDimensions.OutfieldRadius * 2.2f);
+        groundBox.size = new Vector3(220f, 2f, 220f);
         ground.AddComponent<PitchSurface>();
-        SetBounce(ground, 0.35f, 0.55f);
+        SetBounce(ground, 0.28f, 0.82f);
 
         GameObject outfield = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         outfield.name = "Outfield";
@@ -77,7 +77,8 @@ public class GreyboxBootstrap : MonoBehaviour
         CreateCrease("BattingCrease", new Vector3(0f, 0.035f, PitchDimensions.HalfLength - PitchDimensions.PoppingCrease), creaseMat);
 
         StumpWicket wicket = CreateWicket(PitchDimensions.BatterStumps, stumpMat, true);
-        CreateWicket(PitchDimensions.BowlerStumps, stumpMat, false);
+        StumpWicket bowlerWicket = CreateWicket(PitchDimensions.BowlerStumps, stumpMat, true);
+        bowlerWicket.SetArmed(false);
 
         Color kingsTeal = new Color(0.055f, 0.486f, 0.482f);
         Color kingsGold = new Color(0.831f, 0.627f, 0.09f);
@@ -88,9 +89,10 @@ public class GreyboxBootstrap : MonoBehaviour
         GameObject batter = new GameObject("Batter");
         batter.name = "Batter";
         batter.transform.position = PitchDimensions.BatterCrease + new Vector3(-0.7f, 0.9f, 0.05f);
-        PlayerFigure.Attach(batter.transform, kingsTeal, kingsTeal, skin, kingsTeal, true, true);
+        PlayerFigure batterFigure = PlayerFigure.Attach(batter.transform, kingsTeal, kingsTeal, skin, kingsTeal, true, true);
 
         Transform bat = CreateBat(batter.transform, batBladeMat, batHandleMat);
+        batterFigure.HoldBat(bat);
 
         GameObject hit = new GameObject("BatHitBox");
         hit.transform.SetParent(batter.transform, false);
@@ -102,6 +104,7 @@ public class GreyboxBootstrap : MonoBehaviour
         BatSwing swing = batter.AddComponent<BatSwing>();
         swing.BatVisual = bat;
         swing.HitBox = hitBox;
+        swing.Figure = batterFigure;
         BatHitRelay relay = hit.AddComponent<BatHitRelay>();
         relay.Swing = swing;
 
@@ -119,7 +122,14 @@ public class GreyboxBootstrap : MonoBehaviour
 
         CreatePlayer("Bowler", PitchDimensions.BowlerRelease + new Vector3(0f, -1.25f, -1.4f), falconMaroon, falconMaroon, skin, falconMaroon, false, false);
         CreatePlayer("Keeper", PitchDimensions.BatterStumps + new Vector3(0f, 0f, 1.6f), falconMaroon, falconMaroon, skin, falconMaroon, true, true);
-        CreatePlayer("NonStriker", PitchDimensions.BowlerStumps + new Vector3(-1.4f, 0f, 0.4f), kingsTeal, kingsTeal, skin, kingsGold, true, true);
+        GameObject nonStriker = new GameObject("NonStriker");
+        nonStriker.transform.position = PitchDimensions.BowlerStumps + new Vector3(-1.4f, 0f, 0.4f);
+        PlayerFigure.Attach(nonStriker.transform, kingsTeal, kingsTeal, skin, kingsGold, true, true);
+
+        BatterRun runners = gameObject.AddComponent<BatterRun>();
+        runners.Batter = batter.transform;
+        runners.NonStriker = nonStriker.transform;
+        runners.CaptureHomes();
 
         FielderPack pack = gameObject.AddComponent<FielderPack>();
         pack.Fielders = CreateFielders(falconMaroon, falconCream, skin);
@@ -194,9 +204,12 @@ public class GreyboxBootstrap : MonoBehaviour
         director.Bowler = bowlerControl;
         director.Cameras = cameras;
         director.Fielders = pack;
+        director.Runners = runners;
+        director.BowlerWicket = bowlerWicket;
         pack.Ball = ball;
         pack.Director = director;
         wicket.Director = director;
+        bowlerWicket.Director = director;
 
         TimingMeterHud hud = gameObject.AddComponent<TimingMeterHud>();
         hud.Director = director;
