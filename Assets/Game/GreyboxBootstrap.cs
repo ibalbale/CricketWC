@@ -36,15 +36,14 @@ public class GreyboxBootstrap : MonoBehaviour
         Material ballMat = MakeMaterial(new Color(1f, 0.95f, 0.2f), new Color(1.4f, 1.15f, 0.15f));
         Material batBladeMat = MakeMaterial(new Color(0.93f, 0.78f, 0.42f));
         Material batHandleMat = MakeMaterial(new Color(0.18f, 0.12f, 0.08f));
-        Material batterMat = MakeMaterial(new Color(0.15f, 0.28f, 0.42f));
         Material shadowMat = MakeMaterial(new Color(0.05f, 0.05f, 0.05f, 0.85f));
 
         GameObject ground = new GameObject("Ground");
         ground.transform.position = new Vector3(0f, -1f, 0f);
         BoxCollider groundBox = ground.AddComponent<BoxCollider>();
-        groundBox.size = new Vector3(PitchDimensions.OutfieldRadius * 2.2f, 2f, PitchDimensions.OutfieldRadius * 2.2f);
+        groundBox.size = new Vector3(220f, 2f, 220f);
         ground.AddComponent<PitchSurface>();
-        SetBounce(ground, 0.35f, 0.55f);
+        SetBounce(ground, 0.28f, 0.82f);
 
         GameObject outfield = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         outfield.name = "Outfield";
@@ -52,6 +51,13 @@ public class GreyboxBootstrap : MonoBehaviour
         outfield.transform.localScale = new Vector3(PitchDimensions.OutfieldRadius * 2f, 0.05f, PitchDimensions.OutfieldRadius * 2f);
         outfield.GetComponent<Renderer>().sharedMaterial = grassMat;
         DestroyNow(outfield.GetComponent<Collider>());
+
+        Material stoneMat = MakeMaterial(new Color(0.72f, 0.7f, 0.64f));
+        Material seatMat = MakeMaterial(new Color(0.12f, 0.38f, 0.4f));
+        Material ropeMat = MakeMaterial(new Color(0.92f, 0.9f, 0.82f));
+        Material screenMat = MakeMaterial(new Color(0.94f, 0.94f, 0.9f));
+        Material waterMat = MakeMaterial(new Color(0.16f, 0.38f, 0.52f));
+        KingswaterStadium.Build(grassMat, stoneMat, seatMat, ropeMat, screenMat, waterMat);
 
         GameObject pitchCollider = new GameObject("PitchCollider");
         pitchCollider.transform.position = new Vector3(0f, -0.12f, 0f);
@@ -71,15 +77,22 @@ public class GreyboxBootstrap : MonoBehaviour
         CreateCrease("BattingCrease", new Vector3(0f, 0.035f, PitchDimensions.HalfLength - PitchDimensions.PoppingCrease), creaseMat);
 
         StumpWicket wicket = CreateWicket(PitchDimensions.BatterStumps, stumpMat, true);
-        CreateWicket(PitchDimensions.BowlerStumps, stumpMat, false);
+        StumpWicket bowlerWicket = CreateWicket(PitchDimensions.BowlerStumps, stumpMat, true);
+        bowlerWicket.SetArmed(false);
 
-        GameObject batter = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        Color kingsTeal = new Color(0.055f, 0.486f, 0.482f);
+        Color kingsGold = new Color(0.831f, 0.627f, 0.09f);
+        Color falconMaroon = new Color(0.478f, 0.122f, 0.169f);
+        Color falconCream = new Color(0.953f, 0.902f, 0.784f);
+        Color skin = new Color(0.72f, 0.52f, 0.38f);
+
+        GameObject batter = new GameObject("Batter");
         batter.name = "Batter";
         batter.transform.position = PitchDimensions.BatterCrease + new Vector3(-0.7f, 0.9f, 0.05f);
-        batter.GetComponent<Renderer>().sharedMaterial = batterMat;
-        DestroyNow(batter.GetComponent<Collider>());
+        PlayerFigure batterFigure = PlayerFigure.Attach(batter.transform, kingsTeal, kingsTeal, skin, kingsTeal, true, true);
 
         Transform bat = CreateBat(batter.transform, batBladeMat, batHandleMat);
+        batterFigure.HoldBat(bat);
 
         GameObject hit = new GameObject("BatHitBox");
         hit.transform.SetParent(batter.transform, false);
@@ -91,6 +104,7 @@ public class GreyboxBootstrap : MonoBehaviour
         BatSwing swing = batter.AddComponent<BatSwing>();
         swing.BatVisual = bat;
         swing.HitBox = hitBox;
+        swing.Figure = batterFigure;
         BatHitRelay relay = hit.AddComponent<BatHitRelay>();
         relay.Swing = swing;
 
@@ -106,8 +120,19 @@ public class GreyboxBootstrap : MonoBehaviour
         bowlerControl.Marker = marker.transform;
         bowlerControl.ResetAim();
 
+        CreatePlayer("Bowler", PitchDimensions.BowlerRelease + new Vector3(0f, -1.25f, -1.4f), falconMaroon, falconMaroon, skin, falconMaroon, false, false);
+        CreatePlayer("Keeper", PitchDimensions.BatterStumps + new Vector3(0f, 0f, 1.6f), falconMaroon, falconMaroon, skin, falconMaroon, true, true);
+        GameObject nonStriker = new GameObject("NonStriker");
+        nonStriker.transform.position = PitchDimensions.BowlerStumps + new Vector3(-1.4f, 0f, 0.4f);
+        PlayerFigure.Attach(nonStriker.transform, kingsTeal, kingsTeal, skin, kingsGold, true, true);
+
+        BatterRun runners = gameObject.AddComponent<BatterRun>();
+        runners.Batter = batter.transform;
+        runners.NonStriker = nonStriker.transform;
+        runners.CaptureHomes();
+
         FielderPack pack = gameObject.AddComponent<FielderPack>();
-        pack.Fielders = CreateFielders(batterMat);
+        pack.Fielders = CreateFielders(falconMaroon, falconCream, skin);
         pack.ChaseEnabled = !Phase1SelfTest.ShouldRun() && !Phase1LoftTest.ShouldRun();
 
         GameObject ballObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -179,9 +204,12 @@ public class GreyboxBootstrap : MonoBehaviour
         director.Bowler = bowlerControl;
         director.Cameras = cameras;
         director.Fielders = pack;
+        director.Runners = runners;
+        director.BowlerWicket = bowlerWicket;
         pack.Ball = ball;
         pack.Director = director;
         wicket.Director = director;
+        bowlerWicket.Director = director;
 
         TimingMeterHud hud = gameObject.AddComponent<TimingMeterHud>();
         hud.Director = director;
@@ -205,33 +233,43 @@ public class GreyboxBootstrap : MonoBehaviour
         {
             gameObject.AddComponent<Phase2SelfTest>().Director = director;
         }
+
+        if (GetComponent<Phase3SelfTest>() == null && Phase3SelfTest.ShouldRun())
+        {
+            gameObject.AddComponent<Phase3SelfTest>().Director = director;
+        }
     }
 
-    static Fielder[] CreateFielders(Material material)
+    static void CreatePlayer(string name, Vector3 position, Color shirt, Color trousers, Color skin, Color helmet, bool withHelmet, bool pads)
+    {
+        GameObject root = new GameObject(name);
+        root.transform.position = position;
+        PlayerFigure.Attach(root.transform, shirt, trousers, skin, helmet, withHelmet, pads);
+    }
+
+    static Fielder[] CreateFielders(Color shirt, Color trousers, Color skin)
     {
         string[] names = { "Point", "Cover", "MidOff", "MidOn", "Midwicket", "FineLeg", "LongOff" };
         Vector3[] homes =
         {
-            new Vector3(12f, 0.9f, 10f),
-            new Vector3(14f, 0.9f, 2f),
-            new Vector3(8f, 0.9f, -4f),
-            new Vector3(-8f, 0.9f, -4f),
-            new Vector3(-14f, 0.9f, 2f),
-            new Vector3(-10f, 0.9f, 12f),
-            new Vector3(6f, 0.9f, -18f)
+            new Vector3(12f, 0f, 10f),
+            new Vector3(14f, 0f, 2f),
+            new Vector3(8f, 0f, -4f),
+            new Vector3(-8f, 0f, -4f),
+            new Vector3(-14f, 0f, 2f),
+            new Vector3(-10f, 0f, 12f),
+            new Vector3(6f, 0f, -18f)
         };
 
         Fielder[] fielders = new Fielder[names.Length];
         for (int i = 0; i < names.Length; i++)
         {
-            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = names[i];
+            GameObject body = new GameObject(names[i]);
             body.transform.position = homes[i];
-            body.GetComponent<Renderer>().sharedMaterial = material;
-            DestroyNow(body.GetComponent<Collider>());
             Fielder fielder = body.AddComponent<Fielder>();
             fielder.RoleName = names[i];
             fielder.Home = homes[i];
+            fielder.Figure = PlayerFigure.Attach(body.transform, shirt, trousers, skin, shirt, false, false);
             fielders[i] = fielder;
         }
 

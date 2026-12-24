@@ -11,6 +11,8 @@ public class BallPrototypeDirector : MonoBehaviour
     public BowlerControl Bowler;
     public MatchCameraDirector Cameras;
     public FielderPack Fielders;
+    public BatterRun Runners;
+    public StumpWicket BowlerWicket;
 
     public float Timing01 { get; private set; }
     public string StatusText { get; private set; } = "Press Space to bowl";
@@ -21,6 +23,14 @@ public class BallPrototypeDirector : MonoBehaviour
     public bool BallInPlay { get; private set; }
     public PlayRole Role { get; private set; } = PlayRole.Batting;
     public float LastBowlLineX { get; private set; }
+    public int Runs { get; private set; }
+    public int Wickets { get; private set; }
+    public int BallsBowled { get; private set; }
+    public bool InningsOver { get; private set; }
+    public string ScoreText => "Harbor Kings " + Runs + "/" + Wickets + "   Overs " + (BallsBowled / 6) + "." + (BallsBowled % 6) + "/5";
+    public bool BatterSafe => Runners == null || Runners.BatterSafe;
+    public Vector3 RunOutTarget => Runners != null ? Runners.TargetStumps : PitchDimensions.BowlerStumps;
+    public string DeliveryText => Bowler != null ? Bowler.Kind.ToString() : "Medium";
 
     float deliveryStart;
     float hitTime;
@@ -58,7 +68,13 @@ public class BallPrototypeDirector : MonoBehaviour
 
         if (WasResetPressed())
         {
+            ResetInnings();
             BowlNext();
+            return;
+        }
+
+        if (InningsOver)
+        {
             return;
         }
 
@@ -138,14 +154,33 @@ public class BallPrototypeDirector : MonoBehaviour
             BatterControl.ResetStance();
         }
 
+        if (Runners != null)
+        {
+            Runners.StopRun();
+            Runners.CaptureHomes();
+        }
+
+        if (Wicket != null)
+        {
+            Wicket.ResetWicket();
+        }
+
+        if (BowlerWicket != null)
+        {
+            BowlerWicket.ResetWicket();
+            BowlerWicket.SetArmed(false);
+        }
+
         Vector3 bounce = Bowler != null ? Bowler.BouncePoint : new Vector3(0.02f, PitchDimensions.BallRadius, 1.4f);
         LastBowlLineX = bounce.x;
         Ball.ResetBall(PitchDimensions.BowlerRelease);
         Vector3 toBounce = bounce - PitchDimensions.BowlerRelease;
-        float speed = Mathf.Lerp(18.5f, 22.5f, Bowler != null ? Bowler.Length01 : 0.62f);
+        DeliveryKind kind = Bowler != null ? Bowler.Kind : DeliveryKind.Medium;
+        float speed = DeliverySpeed(kind, Bowler != null ? Bowler.Length01 : 0.62f);
         Vector3 velocity = toBounce.normalized * speed;
-        velocity.y -= 0.6f;
-        Ball.Bowl(velocity, new Vector3(18f, 2f, 0f));
+        velocity.y += DeliveryLift(kind);
+        Ball.Bowl(velocity, DeliverySpin(kind));
+        StatusText = kind + " ball on its way";
 
         if (Cameras != null && Role == PlayRole.Bowling)
         {
@@ -178,7 +213,16 @@ public class BallPrototypeDirector : MonoBehaviour
         hitTime = Time.time;
         LastOutcome = ShotOutcome(shot, contact);
         StatusText = LastOutcome;
-        HelpText = "Fielders are chasing. C cycles the camera.";
+        HelpText = "Fielders are chasing. A direct catch is out. C cycles the camera.";
+        if (Runners != null)
+        {
+            Runners.StartRun();
+        }
+
+        if (BowlerWicket != null)
+        {
+            BowlerWicket.SetArmed(true);
+        }
     }
 
     public void NotifyStumpHit(CricketBall ball)
@@ -188,7 +232,24 @@ public class BallPrototypeDirector : MonoBehaviour
             return;
         }
 
-        FinishDelivery(ball.WasHit ? "Stumps after contact" : "Bowled");
+        if (!ball.WasHit)
+        {
+            FinishDelivery("Bowled");
+            return;
+        }
+
+        if (ball.ThrownByFielder && !BatterSafe)
+        {
+            FinishDelivery("Run out");
+            return;
+        }
+
+        if (ball.ThrownByFielder)
+        {
+            return;
+        }
+
+        FinishDelivery("Stumps after contact");
     }
 
     public void NotifyFielded(string outcome)
@@ -244,7 +305,7 @@ public class BallPrototypeDirector : MonoBehaviour
             StatusText = Fielders.Status;
         }
 
-        if (Time.time - hitTime > 8f)
+        if (Time.time - hitTime > 14f)
         {
             FinishDelivery(Ball.WasHit ? "Runs" : LastOutcome);
         }
@@ -261,8 +322,60 @@ public class BallPrototypeDirector : MonoBehaviour
         BallInPlay = false;
         WaitingForNextBall = true;
         LastOutcome = outcome;
+        if (Runners != null)
+        {
+            Runners.StopRun();
+        }
+
+        if (BowlerWicket != null)
+        {
+            BowlerWicket.SetArmed(false);
+        }
+
+        if (Bowler != null && Role == PlayRole.Batting)
+        {
+            Bowler.CycleKind();
+        }
+        ApplyScore(outcome);
+        if (InningsOver)
+        {
+            StatusText = "Innings over  " + ScoreText;
+            HelpText = "Harbor Kings finished on " + Runs + " for " + Wickets + ". Press R to play again.";
+            return;
+        }
+
         StatusText = outcome + "  —  Space to bowl again";
         HelpText = OutcomeHelp(outcome);
+    }
+
+    void ApplyScore(string outcome)
+    {
+        BallsBowled++;
+        if (outcome == "Caught" || outcome == "Bowled" || outcome == "Run out")
+        {
+            Wickets++;
+        }
+        else if (outcome.Contains("Middled"))
+        {
+            Runs += outcome.Contains("drive") || outcome.Contains("pull") ? 6 : 4;
+        }
+        else if (outcome.Contains("Timed") || outcome == "Returned" || outcome == "Runs")
+        {
+            Runs += 1;
+        }
+
+        if (Wickets >= 10 || BallsBowled >= 30)
+        {
+            InningsOver = true;
+        }
+    }
+
+    void ResetInnings()
+    {
+        Runs = 0;
+        Wickets = 0;
+        BallsBowled = 0;
+        InningsOver = false;
     }
 
     void ApplyRole()
@@ -282,10 +395,10 @@ public class BallPrototypeDirector : MonoBehaviour
     {
         if (Role == PlayRole.Bowling)
         {
-            return "You are bowling. A/D sets line, W/S sets length. Space bowls. B switches back to batting. C cycles cameras.";
+            return "You are bowling. A/D sets line, W/S sets length, Q changes delivery type. Space bowls. B switches back to batting. C cycles cameras.";
         }
 
-        return "You are batting. A/D moves on the crease. 1 defend, 2 drive, 3 pull, 4 cut. Space bowls or plays the shot. B switches to bowling. C cycles cameras.";
+        return "You are batting. A/D moves on the crease. 1 defend, 2 drive, 3 pull, 4 cut. Space bowls or plays the shot. The batter holds the bat and runs after a hit. B switches to bowling. C cycles cameras.";
     }
 
     static Vector3 ShotVelocity(ShotKind shot, float quality)
@@ -329,11 +442,64 @@ public class BallPrototypeDirector : MonoBehaviour
             case "Beaten":
                 return "The ball beat the bat and missed the stumps. Press Space for the next ball.";
             case "Caught":
-                return "A fielder caught the ball. Press Space for the next ball.";
+                return "A fielder caught the ball before it bounced. That is out. Press Space for the next ball.";
+            case "Run out":
+                return "The throw broke the stumps while the batter was out of the crease. Press Space for the next ball.";
             case "Returned":
-                return "A fielder returned the ball. Press Space for the next ball.";
+                return "The batter made the crease. Press Space for the next ball.";
+            case "Run out chance missed":
+                return "The throw missed the stumps. Press Space for the next ball.";
             default:
                 return "Press Space for the next ball. B switches batting and bowling. C cycles cameras.";
+        }
+    }
+
+    static float DeliverySpeed(DeliveryKind kind, float length01)
+    {
+        switch (kind)
+        {
+            case DeliveryKind.Fast:
+                return 26.5f;
+            case DeliveryKind.OffSpin:
+            case DeliveryKind.LegSpin:
+                return 16.5f;
+            case DeliveryKind.Yorker:
+                return 24f;
+            case DeliveryKind.Bouncer:
+                return 25f;
+            default:
+                return Mathf.Lerp(18.5f, 22.5f, length01);
+        }
+    }
+
+    static float DeliveryLift(DeliveryKind kind)
+    {
+        switch (kind)
+        {
+            case DeliveryKind.Bouncer:
+                return 1.4f;
+            case DeliveryKind.Yorker:
+                return -1.1f;
+            case DeliveryKind.OffSpin:
+            case DeliveryKind.LegSpin:
+                return 0.4f;
+            default:
+                return -0.6f;
+        }
+    }
+
+    static Vector3 DeliverySpin(DeliveryKind kind)
+    {
+        switch (kind)
+        {
+            case DeliveryKind.OffSpin:
+                return new Vector3(4f, 22f, 0f);
+            case DeliveryKind.LegSpin:
+                return new Vector3(4f, -22f, 0f);
+            case DeliveryKind.Fast:
+                return new Vector3(10f, 1f, 6f);
+            default:
+                return new Vector3(18f, 2f, 0f);
         }
     }
 

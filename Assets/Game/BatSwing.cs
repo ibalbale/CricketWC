@@ -4,7 +4,8 @@ public class BatSwing : MonoBehaviour
 {
     public Transform BatVisual;
     public BoxCollider HitBox;
-    public float SwingSeconds = 0.22f;
+    public PlayerFigure Figure;
+    public float SwingSeconds = 0.38f;
 
     public bool IsSwinging { get; private set; }
     public float LastSwingQuality { get; private set; }
@@ -54,6 +55,11 @@ public class BatSwing : MonoBehaviour
         if (HitBox != null)
         {
             HitBox.enabled = true;
+        }
+
+        if (Figure != null)
+        {
+            Figure.PlayShot(shot, durationSeconds);
         }
     }
 

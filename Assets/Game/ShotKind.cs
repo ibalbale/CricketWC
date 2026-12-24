@@ -18,3 +18,13 @@ public enum MatchCameraMode
     Batter,
     Bowler
 }
+
+public enum DeliveryKind
+{
+    Fast,
+    Medium,
+    OffSpin,
+    LegSpin,
+    Yorker,
+    Bouncer
+}

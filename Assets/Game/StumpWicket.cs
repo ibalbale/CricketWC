@@ -11,6 +11,12 @@ public class StumpWicket : MonoBehaviour
     Vector3[] bailRest;
     Quaternion[] bailRot;
     bool broken;
+    bool armed = true;
+
+    public void SetArmed(bool value)
+    {
+        armed = value;
+    }
 
     void Start()
     {
@@ -71,7 +77,7 @@ public class StumpWicket : MonoBehaviour
     void OnTriggerEnter(Collider other)
     {
         CricketBall ball = other.GetComponent<CricketBall>();
-        if (ball == null || broken)
+        if (ball == null || broken || !armed)
         {
             return;
         }

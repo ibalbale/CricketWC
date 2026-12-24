@@ -10,8 +10,11 @@ public class FielderPack : MonoBehaviour
     Fielder chaser;
     bool returning;
     bool settled;
+    bool thrown;
 
     public bool Settled => settled;
+    public bool LastDive { get; private set; }
+    public bool LastCatch { get; private set; }
     public string Status { get; private set; } = "";
 
     public void ResetField()
@@ -19,6 +22,9 @@ public class FielderPack : MonoBehaviour
         chaser = null;
         returning = false;
         settled = false;
+        thrown = false;
+        LastDive = false;
+        LastCatch = false;
         Status = "";
         if (Fielders == null)
         {
@@ -56,54 +62,160 @@ public class FielderPack : MonoBehaviour
             return;
         }
 
-        if (chaser == null)
+        if (thrown)
         {
-            chaser = Closest();
-            Status = chaser != null ? chaser.RoleName + " chasing" : "";
-        }
-
-        if (chaser == null)
-        {
+            WatchThrow();
             return;
         }
 
         if (!returning)
         {
-            chaser.Chase(Ball.transform.position);
-            if (chaser.TryGather(Ball))
+            if (TryAnyCatch())
             {
-                if (!Ball.HasBouncedAfterHit && Ball.transform.position.y > 0.45f)
-                {
-                    settled = true;
-                    Status = "Caught by " + chaser.RoleName;
-                    if (Director != null)
-                    {
-                        Director.NotifyFielded("Caught");
-                    }
+                return;
+            }
 
-                    return;
-                }
+            chaser = BestChaser();
+            if (chaser == null)
+            {
+                return;
+            }
 
+            Vector3 intercept = InterceptPoint();
+            float gap = FlatDistance(chaser.transform.position, Ball.transform.position);
+            bool ballLow = Ball.transform.position.y < 0.85f;
+            if (!LastDive && gap < 2.1f && ballLow)
+            {
+                chaser.DiveToward(Ball.transform.position);
+                LastDive = true;
+                Status = chaser.RoleName + " diving";
+            }
+            else
+            {
+                chaser.Chase(intercept);
+                Status = chaser.RoleName + " chasing";
+            }
+
+            if (chaser.TryCatch(Ball) || TryAnyCatch())
+            {
+                return;
+            }
+
+            Fielder gatherer = ClosestToBall();
+            if (gatherer != null && gatherer.TryGather(Ball))
+            {
+                chaser = gatherer;
                 returning = true;
-                Status = chaser.RoleName + " returning the ball";
+                Status = chaser.RoleName + " throwing at the stumps";
             }
 
             return;
         }
 
-        Vector3 crease = PitchDimensions.BowlerStumps;
-        if (chaser.ReturnToward(crease))
+        Vector3 target = Director != null ? Director.RunOutTarget : PitchDimensions.BowlerStumps;
+        chaser.Chase(target);
+        if (chaser.ReturnToward(target))
         {
-            settled = true;
-            Status = "Ball returned";
-            if (Director != null)
-            {
-                Director.NotifyFielded("Returned");
-            }
+            thrown = true;
+            Status = chaser.RoleName + " threw at the stumps";
         }
     }
 
-    Fielder Closest()
+    bool TryAnyCatch()
+    {
+        if (Ball.HasBouncedAfterHit)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < Fielders.Length; i++)
+        {
+            Fielder fielder = Fielders[i];
+            if (fielder == null || !fielder.TryCatch(Ball))
+            {
+                continue;
+            }
+
+            chaser = fielder;
+            settled = true;
+            LastCatch = true;
+            Status = "Caught by " + fielder.RoleName;
+            if (Director != null)
+            {
+                Director.NotifyFielded("Caught");
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    void WatchThrow()
+    {
+        if (Director == null)
+        {
+            return;
+        }
+
+        if (Director.LastOutcome == "Run out" || Director.LastOutcome == "Bowled")
+        {
+            settled = true;
+            return;
+        }
+
+        Vector3 target = Director.RunOutTarget;
+        float distance = Vector3.Distance(new Vector3(Ball.transform.position.x, 0f, Ball.transform.position.z), new Vector3(target.x, 0f, target.z));
+        if (Ball.HasBounced || distance < 0.7f || Ball.transform.position.y < 0.08f)
+        {
+            settled = true;
+            Status = Director.BatterSafe ? "Batter home" : "Throw missed";
+            Director.NotifyFielded(Director.BatterSafe ? "Returned" : "Run out chance missed");
+        }
+    }
+
+    Vector3 InterceptPoint()
+    {
+        Vector3 ball = Ball.transform.position;
+        if (Ball.Body == null || Ball.HasBouncedAfterHit)
+        {
+            return ball;
+        }
+
+        Vector3 velocity = Ball.Body.linearVelocity;
+        float height = Mathf.Max(0.05f, ball.y - PitchDimensions.BallRadius);
+        float gravity = Mathf.Abs(Physics.gravity.y);
+        float discriminant = velocity.y * velocity.y + 2f * gravity * height;
+        float time = discriminant > 0f ? (velocity.y + Mathf.Sqrt(discriminant)) / gravity : 0.35f;
+        time = Mathf.Clamp(time, 0.05f, 1.6f);
+        return ball + new Vector3(velocity.x, 0f, velocity.z) * time;
+    }
+
+    Fielder BestChaser()
+    {
+        Vector3 target = InterceptPoint();
+        Fielder best = null;
+        float bestDistance = float.MaxValue;
+        for (int i = 0; i < Fielders.Length; i++)
+        {
+            Fielder fielder = Fielders[i];
+            if (fielder == null)
+            {
+                continue;
+            }
+
+            float distance = FlatDistance(fielder.transform.position, target);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = fielder;
+            }
+        }
+
+        return best;
+    }
+
+    Fielder ClosestToBall()
     {
         Fielder best = null;
         float bestDistance = float.MaxValue;
@@ -116,7 +228,7 @@ public class FielderPack : MonoBehaviour
                 continue;
             }
 
-            float distance = Vector3.Distance(fielder.transform.position, ball);
+            float distance = FlatDistance(fielder.transform.position, ball);
             if (distance < bestDistance)
             {
                 bestDistance = distance;
@@ -125,5 +237,10 @@ public class FielderPack : MonoBehaviour
         }
 
         return best;
+    }
+
+    static float FlatDistance(Vector3 a, Vector3 b)
+    {
+        return Vector3.Distance(new Vector3(a.x, 0f, a.z), new Vector3(b.x, 0f, b.z));
     }
 }
