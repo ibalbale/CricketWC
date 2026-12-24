@@ -11,7 +11,13 @@ Phase 0 is in place:
 - Unity 6.7 LTS URP project pinned to Editor `6000.7.1f1`
 - Input System, Cinemachine, and desktop build profiles for Windows, Linux, and macOS
 
-Open the repository root in Unity Hub with Unity `6000.7.1f1`.
+Phase 1 greybox is in `Assets/Scenes/GreyboxPitch.unity`:
+
+- Regulation pitch and stumps
+- Ball flight, bounce, bat contact, and stump collision
+- Timing meter and one broadcast camera
+
+Open the repository root in Unity Hub with Unity `6000.7.1f1`, then open `GreyboxPitch` and press Play. Space, click, or gamepad A plays the shot. R bowls again.
 
 ## Identity check
 
