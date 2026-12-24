@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using UnityEngine;
 
-[DefaultExecutionOrder(-100)]
+[DefaultExecutionOrder(50)]
 public class Phase1SelfTest : MonoBehaviour
 {
     public BallPrototypeDirector Director;
@@ -28,6 +28,10 @@ public class Phase1SelfTest : MonoBehaviour
     {
         startTime = Time.time;
         Debug.Log("PHASE1_SELFTEST_START");
+        if (Director != null)
+        {
+            Director.BowlNext();
+        }
     }
 
     void FixedUpdate()
