@@ -33,9 +33,11 @@ public class GreyboxBootstrap : MonoBehaviour
         Material grassMat = MakeMaterial(new Color(0.18f, 0.42f, 0.18f));
         Material creaseMat = MakeMaterial(new Color(0.92f, 0.92f, 0.88f));
         Material stumpMat = MakeMaterial(new Color(0.86f, 0.74f, 0.42f));
-        Material ballMat = MakeMaterial(new Color(0.72f, 0.12f, 0.12f));
-        Material batMat = MakeMaterial(new Color(0.76f, 0.62f, 0.38f));
+        Material ballMat = MakeMaterial(new Color(1f, 0.95f, 0.2f), new Color(1.4f, 1.15f, 0.15f));
+        Material batBladeMat = MakeMaterial(new Color(0.93f, 0.78f, 0.42f));
+        Material batHandleMat = MakeMaterial(new Color(0.18f, 0.12f, 0.08f));
         Material batterMat = MakeMaterial(new Color(0.15f, 0.28f, 0.42f));
+        Material shadowMat = MakeMaterial(new Color(0.05f, 0.05f, 0.05f, 0.85f));
 
         GameObject ground = new GameObject("Ground");
         ground.transform.position = new Vector3(0f, -1f, 0f);
@@ -73,27 +75,21 @@ public class GreyboxBootstrap : MonoBehaviour
 
         GameObject batter = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         batter.name = "Batter";
-        batter.transform.position = PitchDimensions.BatterCrease + new Vector3(-0.85f, 0.9f, 0.15f);
+        batter.transform.position = PitchDimensions.BatterCrease + new Vector3(-0.7f, 0.9f, 0.05f);
         batter.GetComponent<Renderer>().sharedMaterial = batterMat;
         DestroyNow(batter.GetComponent<Collider>());
 
-        GameObject bat = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        bat.name = "Bat";
-        bat.transform.SetParent(batter.transform, false);
-        bat.transform.localPosition = new Vector3(0.28f, -0.15f, 0.18f);
-        bat.transform.localScale = new Vector3(0.12f, 0.86f, 0.07f);
-        bat.GetComponent<Renderer>().sharedMaterial = batMat;
-        DestroyNow(bat.GetComponent<Collider>());
+        Transform bat = CreateBat(batter.transform, batBladeMat, batHandleMat);
 
         GameObject hit = new GameObject("BatHitBox");
         hit.transform.SetParent(batter.transform, false);
-        hit.transform.localPosition = new Vector3(0.28f, -0.15f, 0.55f);
+        hit.transform.localPosition = new Vector3(0.45f, -0.2f, 0.7f);
         BoxCollider hitBox = hit.AddComponent<BoxCollider>();
         hitBox.isTrigger = true;
         hitBox.size = new Vector3(1.35f, 1.2f, 1.8f);
 
         BatSwing swing = batter.AddComponent<BatSwing>();
-        swing.BatVisual = bat.transform;
+        swing.BatVisual = bat;
         swing.HitBox = hitBox;
         BatHitRelay relay = hit.AddComponent<BatHitRelay>();
         relay.Swing = swing;
@@ -101,16 +97,26 @@ public class GreyboxBootstrap : MonoBehaviour
         GameObject ballObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         ballObject.name = "Ball";
         ballObject.transform.position = PitchDimensions.BowlerRelease;
-        ballObject.transform.localScale = Vector3.one * 0.16f;
+        ballObject.transform.localScale = Vector3.one * 0.24f;
         ballObject.GetComponent<Renderer>().sharedMaterial = ballMat;
         Rigidbody body = ballObject.AddComponent<Rigidbody>();
         body.mass = 0.16f;
         CricketBall ball = ballObject.AddComponent<CricketBall>();
         TrailRenderer trail = ballObject.AddComponent<TrailRenderer>();
-        trail.time = 0.7f;
-        trail.startWidth = 0.12f;
-        trail.endWidth = 0.03f;
-        trail.material = MakeMaterial(new Color(1f, 0.85f, 0.4f, 0.8f));
+        trail.time = 0.85f;
+        trail.startWidth = 0.2f;
+        trail.endWidth = 0.05f;
+        trail.material = MakeMaterial(new Color(1f, 0.92f, 0.15f), new Color(1.6f, 1.3f, 0.1f));
+
+        GameObject shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        shadow.name = "BallShadow";
+        shadow.transform.localScale = new Vector3(0.36f, 0.012f, 0.36f);
+        shadow.GetComponent<Renderer>().sharedMaterial = shadowMat;
+        DestroyNow(shadow.GetComponent<Collider>());
+
+        BallTracker tracker = gameObject.AddComponent<BallTracker>();
+        tracker.Ball = ballObject.transform;
+        tracker.Shadow = shadow.transform;
 
         Camera camera = Camera.main;
         if (camera == null)
@@ -120,8 +126,8 @@ public class GreyboxBootstrap : MonoBehaviour
             camera.tag = "MainCamera";
         }
 
-        camera.transform.position = new Vector3(1.8f, 4.4f, -13.6f);
-        camera.fieldOfView = 48f;
+        camera.transform.position = new Vector3(2.4f, 3.6f, -11.8f);
+        camera.fieldOfView = 46f;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 200f;
         BroadcastFollowCamera follow = camera.gameObject.GetComponent<BroadcastFollowCamera>();
@@ -149,12 +155,18 @@ public class GreyboxBootstrap : MonoBehaviour
         hud.Director = director;
         hud.Ball = ball.transform;
         hud.Batter = batter.transform;
+        hud.Bat = bat;
         hud.Stumps = wicket.transform;
         director.Hud = hud;
 
         if (GetComponent<Phase1SelfTest>() == null && Phase1SelfTest.ShouldRun())
         {
             gameObject.AddComponent<Phase1SelfTest>().Director = director;
+        }
+
+        if (GetComponent<Phase1LoftTest>() == null && Phase1LoftTest.ShouldRun())
+        {
+            gameObject.AddComponent<Phase1LoftTest>().Director = director;
         }
     }
 
@@ -210,6 +222,40 @@ public class GreyboxBootstrap : MonoBehaviour
         return wicket;
     }
 
+    static Transform CreateBat(Transform batter, Material bladeMat, Material handleMat)
+    {
+        GameObject bat = new GameObject("Bat");
+        bat.transform.SetParent(batter, false);
+        bat.transform.localPosition = new Vector3(0.42f, 0.18f, 0.28f);
+        bat.transform.localRotation = Quaternion.Euler(18f, 0f, -12f);
+
+        GameObject handle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        handle.name = "Handle";
+        handle.transform.SetParent(bat.transform, false);
+        handle.transform.localPosition = new Vector3(0f, 0.28f, 0f);
+        handle.transform.localScale = new Vector3(0.07f, 0.16f, 0.07f);
+        handle.GetComponent<Renderer>().sharedMaterial = handleMat;
+        DestroyNow(handle.GetComponent<Collider>());
+
+        GameObject blade = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        blade.name = "Blade";
+        blade.transform.SetParent(bat.transform, false);
+        blade.transform.localPosition = new Vector3(0f, -0.18f, 0f);
+        blade.transform.localScale = new Vector3(0.16f, 0.62f, 0.07f);
+        blade.GetComponent<Renderer>().sharedMaterial = bladeMat;
+        DestroyNow(blade.GetComponent<Collider>());
+
+        GameObject toe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        toe.name = "Toe";
+        toe.transform.SetParent(bat.transform, false);
+        toe.transform.localPosition = new Vector3(0f, -0.5f, 0f);
+        toe.transform.localScale = new Vector3(0.15f, 0.06f, 0.065f);
+        toe.GetComponent<Renderer>().sharedMaterial = bladeMat;
+        DestroyNow(toe.GetComponent<Collider>());
+
+        return bat.transform;
+    }
+
     static void CreateCrease(string name, Vector3 position, Material material)
     {
         GameObject crease = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -243,6 +289,11 @@ public class GreyboxBootstrap : MonoBehaviour
 
     static Material MakeMaterial(Color color)
     {
+        return MakeMaterial(color, Color.black);
+    }
+
+    static Material MakeMaterial(Color color, Color emission)
+    {
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
         if (shader == null)
         {
@@ -251,6 +302,12 @@ public class GreyboxBootstrap : MonoBehaviour
 
         Material material = new Material(shader);
         material.color = color;
+        if (emission.maxColorComponent > 0.01f)
+        {
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", emission);
+        }
+
         return material;
     }
 }
