@@ -1,0 +1,52 @@
+{
+  "teams": [
+    {
+      "id": "harbor-kings",
+      "displayName": "Harbor Kings",
+      "shortName": "HK",
+      "city": "Kingswater",
+      "homeStadiumId": "kingswater-oval",
+      "kitId": "kit-harbor-kings",
+      "crestId": "crest-harbor-kings",
+      "colors": {
+        "primary": "#0E7C7B",
+        "secondary": "#D4A017",
+        "trim": "#F4F0E6"
+      },
+      "squadPlayerIds": [
+        "hk-01", "hk-02", "hk-03", "hk-04", "hk-05",
+        "hk-06", "hk-07", "hk-08", "hk-09", "hk-10",
+        "hk-11", "hk-12", "hk-13", "hk-14", "hk-15"
+      ],
+      "playingXiIds": [
+        "hk-01", "hk-02", "hk-03", "hk-04", "hk-05",
+        "hk-06", "hk-07", "hk-08", "hk-09", "hk-10",
+        "hk-11"
+      ]
+    },
+    {
+      "id": "ridge-falcons",
+      "displayName": "Ridge Falcons",
+      "shortName": "RF",
+      "city": "Highridge",
+      "homeStadiumId": "ridge-park",
+      "kitId": "kit-ridge-falcons",
+      "crestId": "crest-ridge-falcons",
+      "colors": {
+        "primary": "#7A1F2B",
+        "secondary": "#F3E6C8",
+        "trim": "#2B2118"
+      },
+      "squadPlayerIds": [
+        "rf-01", "rf-02", "rf-03", "rf-04", "rf-05",
+        "rf-06", "rf-07", "rf-08", "rf-09", "rf-10",
+        "rf-11", "rf-12", "rf-13", "rf-14", "rf-15"
+      ],
+      "playingXiIds": [
+        "rf-01", "rf-02", "rf-03", "rf-04", "rf-05",
+        "rf-06", "rf-07", "rf-08", "rf-09", "rf-10",
+        "rf-11"
+      ]
+    }
+  ]
+}

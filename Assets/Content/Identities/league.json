@@ -1,0 +1,8 @@
+{
+  "id": "champions-circuit",
+  "displayName": "Champions Circuit",
+  "shortName": "Circuit",
+  "seasonLabel": "First Light",
+  "teamIds": ["harbor-kings", "ridge-falcons"],
+  "defaultStadiumId": "kingswater-oval"
+}
