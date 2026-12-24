@@ -9,7 +9,8 @@ public class BallPrototypeDirector : MonoBehaviour
     public TimingMeterHud Hud;
 
     public float Timing01 { get; private set; }
-    public string StatusText { get; private set; } = "Waiting for the bowler";
+    public string StatusText { get; private set; } = "Press Space to bowl";
+    public string HelpText { get; private set; } = "The ball comes from the far end toward the batter. Watch it bounce, then swing.";
     public string LastOutcome { get; private set; } = "";
     public bool DeliveryLive { get; private set; }
     public bool WaitingForNextBall { get; private set; }
@@ -29,7 +30,11 @@ public class BallPrototypeDirector : MonoBehaviour
             Hud.Director = this;
         }
 
-        BowlNext();
+        WaitingForNextBall = true;
+        DeliveryLive = false;
+        StatusText = "Press Space to bowl";
+        HelpText = "The ball comes from the far end toward the batter. Watch it bounce, then swing.";
+        Ball.ResetBall(PitchDimensions.BowlerRelease);
     }
 
     void Update()
@@ -83,6 +88,7 @@ public class BallPrototypeDirector : MonoBehaviour
         Timing01 = 0f;
         deliveryStart = Time.time;
         StatusText = "Ball on its way";
+        HelpText = "Watch the ball. Swing when the white marker reaches the yellow.";
 
         if (Wicket != null)
         {
@@ -92,7 +98,7 @@ public class BallPrototypeDirector : MonoBehaviour
         Ball.ResetBall(PitchDimensions.BowlerRelease);
         Vector3 target = new Vector3(0.02f, PitchDimensions.BallRadius, 1.4f);
         Vector3 toTarget = target - PitchDimensions.BowlerRelease;
-        float speed = 31.5f;
+        float speed = 20.5f;
         Vector3 velocity = toTarget.normalized * speed;
         velocity.y = -1.8f;
         Ball.Bowl(velocity, new Vector3(18f, 2f, 0f));
@@ -132,6 +138,26 @@ public class BallPrototypeDirector : MonoBehaviour
         WaitingForNextBall = true;
         LastOutcome = outcome;
         StatusText = outcome + "  —  Space to bowl again";
+        HelpText = OutcomeHelp(outcome);
+    }
+
+    static string OutcomeHelp(string outcome)
+    {
+        switch (outcome)
+        {
+            case "Bowled":
+                return "The ball hit the stumps. That is out. Press Space for the next ball.";
+            case "Beaten":
+                return "The ball beat the bat and missed the stumps. Press Space for the next ball.";
+            case "Middled":
+                return "Clean hit. The timing was in the yellow. Press Space for the next ball.";
+            case "Timed shot":
+                return "You hit the ball. Press Space for the next ball.";
+            case "Edge":
+                return "Late or early contact. The ball clipped the bat. Press Space for the next ball.";
+            default:
+                return "Press Space for the next ball.";
+        }
     }
 
     static float ComputeTiming(float ballZ)

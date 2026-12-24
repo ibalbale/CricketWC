@@ -73,7 +73,7 @@ public class GreyboxBootstrap : MonoBehaviour
 
         GameObject batter = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         batter.name = "Batter";
-        batter.transform.position = PitchDimensions.BatterCrease + new Vector3(-0.35f, 0.9f, 0.15f);
+        batter.transform.position = PitchDimensions.BatterCrease + new Vector3(-0.85f, 0.9f, 0.15f);
         batter.GetComponent<Renderer>().sharedMaterial = batterMat;
         DestroyNow(batter.GetComponent<Collider>());
 
@@ -81,7 +81,7 @@ public class GreyboxBootstrap : MonoBehaviour
         bat.name = "Bat";
         bat.transform.SetParent(batter.transform, false);
         bat.transform.localPosition = new Vector3(0.28f, -0.15f, 0.18f);
-        bat.transform.localScale = new Vector3(0.08f, 0.72f, 0.04f);
+        bat.transform.localScale = new Vector3(0.12f, 0.86f, 0.07f);
         bat.GetComponent<Renderer>().sharedMaterial = batMat;
         DestroyNow(bat.GetComponent<Collider>());
 
@@ -101,15 +101,15 @@ public class GreyboxBootstrap : MonoBehaviour
         GameObject ballObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         ballObject.name = "Ball";
         ballObject.transform.position = PitchDimensions.BowlerRelease;
-        ballObject.transform.localScale = Vector3.one * (PitchDimensions.BallRadius * 2f);
+        ballObject.transform.localScale = Vector3.one * 0.16f;
         ballObject.GetComponent<Renderer>().sharedMaterial = ballMat;
         Rigidbody body = ballObject.AddComponent<Rigidbody>();
         body.mass = 0.16f;
         CricketBall ball = ballObject.AddComponent<CricketBall>();
         TrailRenderer trail = ballObject.AddComponent<TrailRenderer>();
-        trail.time = 0.45f;
-        trail.startWidth = 0.05f;
-        trail.endWidth = 0.01f;
+        trail.time = 0.7f;
+        trail.startWidth = 0.12f;
+        trail.endWidth = 0.03f;
         trail.material = MakeMaterial(new Color(1f, 0.85f, 0.4f, 0.8f));
 
         Camera camera = Camera.main;
@@ -120,7 +120,8 @@ public class GreyboxBootstrap : MonoBehaviour
             camera.tag = "MainCamera";
         }
 
-        camera.transform.position = new Vector3(0.8f, 8.4f, -18.5f);
+        camera.transform.position = new Vector3(1.8f, 4.4f, -13.6f);
+        camera.fieldOfView = 48f;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 200f;
         BroadcastFollowCamera follow = camera.gameObject.GetComponent<BroadcastFollowCamera>();
@@ -146,6 +147,9 @@ public class GreyboxBootstrap : MonoBehaviour
 
         TimingMeterHud hud = gameObject.AddComponent<TimingMeterHud>();
         hud.Director = director;
+        hud.Ball = ball.transform;
+        hud.Batter = batter.transform;
+        hud.Stumps = wicket.transform;
         director.Hud = hud;
 
         if (GetComponent<Phase1SelfTest>() == null && Phase1SelfTest.ShouldRun())
@@ -167,7 +171,7 @@ public class GreyboxBootstrap : MonoBehaviour
             stump.name = "Stump" + i;
             stump.transform.SetParent(root.transform, false);
             stump.transform.localPosition = new Vector3((i - 1) * spacing, PitchDimensions.StumpHeight * 0.5f, 0f);
-            stump.transform.localScale = new Vector3(PitchDimensions.StumpRadius * 2f, PitchDimensions.StumpHeight * 0.5f, PitchDimensions.StumpRadius * 2f);
+            stump.transform.localScale = new Vector3(PitchDimensions.StumpRadius * 5f, PitchDimensions.StumpHeight * 0.55f, PitchDimensions.StumpRadius * 5f);
             stump.GetComponent<Renderer>().sharedMaterial = material;
             if (!solidStumps)
             {
