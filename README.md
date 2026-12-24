@@ -4,18 +4,19 @@
 
 ## Current status
 
-Phase 0 content rules are in place:
+Phase 0 is in place:
 
 - Fictional identity catalog under `Assets/Content/Identities/`
 - IP denylist and checker under `Tools/`
-- Unity-oriented folder layout, `.gitignore`, and Git LFS tracking
+- Unity 6.7 LTS URP project pinned to Editor `6000.7.1f1`
+- Input System, Cinemachine, and desktop build profiles for Windows, Linux, and macOS
 
-The Unity 6.7 LTS project has not been created yet. That step needs a GPU workstation and the Unity Editor.
+Open the repository root in Unity Hub with Unity `6000.7.1f1`.
 
 ## Identity check
 
 ```bash
-python3 Tools/check_ip_denylist.py
+python Tools/check_ip_denylist.py
 ```
 
 The checker fails if a denylisted cricket board, league, franchise, stadium, player, or sponsor string appears in identity data or other text content. The denylist file itself is excluded from the scan.
@@ -31,9 +32,11 @@ git lfs pull
 
 ## Layout
 
-- `Assets/Game/` — simulation, cameras, UI, AI (filled when the Unity project exists)
+- `Assets/Game/` — simulation, cameras, UI, AI
 - `Assets/Content/Identities/` — league, teams, players, kits, stadiums, brands
 - `Assets/Content/Stadiums/`, `Kits/`, `Players/` — art that matches catalog ids
-- `Assets/Settings/` — URP, input, and build profiles (after the Editor creates the project)
+- `Assets/Settings/` — URP assets and desktop build profiles
 - `Tools/` — denylist and identity checks
 - `docs/git-lfs.md` — Git LFS notes
+
+`Library/`, `Temp/`, and `Logs/` stay out of git.
