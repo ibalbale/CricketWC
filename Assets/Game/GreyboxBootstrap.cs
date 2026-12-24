@@ -86,17 +86,26 @@ public class GreyboxBootstrap : MonoBehaviour
         Color falconCream = new Color(0.953f, 0.902f, 0.784f);
         Color skin = new Color(0.72f, 0.52f, 0.38f);
 
+        System.Collections.Generic.List<CatalogPlayer> kings = PlayerCatalog.LoadTeam("harbor-kings");
+        System.Collections.Generic.List<CatalogPlayer> falcons = PlayerCatalog.LoadTeam("ridge-falcons");
+        CatalogPlayer striker = kings.Count > 0 ? kings[0] : null;
+        CatalogPlayer partner = kings.Count > 1 ? kings[1] : null;
+
         GameObject batter = new GameObject("Batter");
         batter.name = "Batter";
-        batter.transform.position = PitchDimensions.BatterCrease + new Vector3(-0.7f, 0.9f, 0.05f);
-        PlayerFigure batterFigure = PlayerFigure.Attach(batter.transform, kingsTeal, kingsTeal, skin, kingsTeal, true, true);
-
+        batter.transform.position = PitchDimensions.BatterCrease + new Vector3(-0.7f, 0f, 0.05f);
         Transform bat = CreateBat(batter.transform, batBladeMat, batHandleMat);
-        batterFigure.HoldBat(bat);
+        GameObject batterModel = CricketPlayerFactory.Spawn("BatterModel", batter.transform.position, CricketRole.Batter, striker, 1, kingsTeal, kingsGold, bat);
+        batterModel.transform.SetParent(batter.transform, true);
+        PlayerFigure batterFigure = batter.GetComponentInChildren<PlayerFigure>();
+        if (batterFigure != null)
+        {
+            batterFigure.HoldBat(bat);
+        }
 
         GameObject hit = new GameObject("BatHitBox");
         hit.transform.SetParent(batter.transform, false);
-        hit.transform.localPosition = new Vector3(0.45f, -0.2f, 0.7f);
+        hit.transform.localPosition = new Vector3(0.45f, 0.7f, 0.7f);
         BoxCollider hitBox = hit.AddComponent<BoxCollider>();
         hitBox.isTrigger = true;
         hitBox.size = new Vector3(1.35f, 1.2f, 1.8f);
@@ -120,11 +129,11 @@ public class GreyboxBootstrap : MonoBehaviour
         bowlerControl.Marker = marker.transform;
         bowlerControl.ResetAim();
 
-        CreatePlayer("Bowler", PitchDimensions.BowlerRelease + new Vector3(0f, -1.25f, -1.4f), falconMaroon, falconMaroon, skin, falconMaroon, false, false);
-        CreatePlayer("Keeper", PitchDimensions.BatterStumps + new Vector3(0f, 0f, 1.6f), falconMaroon, falconMaroon, skin, falconMaroon, true, true);
-        GameObject nonStriker = new GameObject("NonStriker");
-        nonStriker.transform.position = PitchDimensions.BowlerStumps + new Vector3(-1.4f, 0f, 0.4f);
-        PlayerFigure.Attach(nonStriker.transform, kingsTeal, kingsTeal, skin, kingsGold, true, true);
+        CatalogPlayer bowlerPlayer = falcons.Count > 8 ? falcons[8] : falcons.Count > 0 ? falcons[0] : null;
+        CatalogPlayer keeperPlayer = falcons.Count > 5 ? falcons[5] : null;
+        GameObject bowlerActor = CricketPlayerFactory.Spawn("Bowler", PitchDimensions.BowlerRelease + new Vector3(0f, -2.15f, -1.4f), CricketRole.Bowler, bowlerPlayer, 9, falconMaroon, falconCream, null);
+        CricketPlayerFactory.Spawn("Keeper", PitchDimensions.BatterStumps + new Vector3(0f, 0f, 1.6f), CricketRole.Keeper, keeperPlayer, 6, falconMaroon, falconCream, null);
+        GameObject nonStriker = CricketPlayerFactory.Spawn("NonStriker", PitchDimensions.BowlerStumps + new Vector3(-1.4f, 0f, 0.4f), CricketRole.Batter, partner, 2, kingsTeal, kingsGold, null);
 
         BatterRun runners = gameObject.AddComponent<BatterRun>();
         runners.Batter = batter.transform;
@@ -206,6 +215,69 @@ public class GreyboxBootstrap : MonoBehaviour
         director.Fielders = pack;
         director.Runners = runners;
         director.BowlerWicket = bowlerWicket;
+        director.BatterActor = batter.transform;
+        director.BowlerActor = bowlerActor.transform;
+
+        ShotDirectionController shotDirection = gameObject.AddComponent<ShotDirectionController>();
+        shotDirection.LeftHanded = striker != null && striker.battingHand == "left";
+        director.ShotDirection = shotDirection;
+
+        GameObject radarObject = new GameObject("ShotRadar");
+        ShotRadarController radar = radarObject.AddComponent<ShotRadarController>();
+        radar.Batter = batter.transform;
+        radar.Direction = shotDirection;
+        radar.SectorOpacity = 0.5f;
+        radar.Build();
+        director.Radar = radar;
+
+        BoundaryDetector boundary = gameObject.AddComponent<BoundaryDetector>();
+        boundary.Ball = ball;
+        boundary.Director = director;
+        director.Boundary = boundary;
+
+        ScoreboardManager scoreboard = gameObject.AddComponent<ScoreboardManager>();
+        director.Scoreboard = scoreboard;
+
+        AudioManager audio = gameObject.AddComponent<AudioManager>();
+        audio.Build();
+        director.Audio = audio;
+
+        CrowdReactionManager crowd = gameObject.AddComponent<CrowdReactionManager>();
+        GameObject crowdRoot = GameObject.Find("Crowd");
+        crowd.Crowd = crowdRoot != null ? crowdRoot.GetComponent<CrowdBob>() : null;
+        crowd.Audio = audio;
+        director.Crowd = crowd;
+
+        CameraManager presentation = camera.gameObject.AddComponent<CameraManager>();
+        presentation.Gameplay = cameras;
+        presentation.Ball = ball.transform;
+        presentation.Batter = batter.transform;
+        presentation.Bowler = bowlerActor.transform;
+        director.PresentationCamera = presentation;
+
+        ReplayManager replay = gameObject.AddComponent<ReplayManager>();
+        replay.Ball = ball.transform;
+        replay.Lens = camera;
+        director.Replay = replay;
+
+        BattingController batting = gameObject.AddComponent<BattingController>();
+        batting.Legacy = batterControl;
+        batting.Direction = shotDirection;
+        batting.Attributes = batterModel.GetComponent<CricketPlayerAttributes>();
+        director.Batting = batting;
+
+        PlayerEntryExitController walk = gameObject.AddComponent<PlayerEntryExitController>();
+        walk.Animation = batterModel.GetComponent<CricketPlayerAnimationController>();
+        director.Walk = walk;
+
+        PlayerCelebrationController celebration = gameObject.AddComponent<PlayerCelebrationController>();
+        celebration.Animation = batterModel.GetComponent<CricketPlayerAnimationController>();
+        celebration.Bowler = bowlerActor.transform;
+        director.Celebration = celebration;
+
+        ballObject.AddComponent<BallPhysicsController>().Ball = ball;
+        WicketDetector wicketDetector = gameObject.AddComponent<WicketDetector>();
+        wicketDetector.Bind(wicket, director);
         pack.Ball = ball;
         pack.Director = director;
         wicket.Director = director;
@@ -238,6 +310,11 @@ public class GreyboxBootstrap : MonoBehaviour
         {
             gameObject.AddComponent<Phase3SelfTest>().Director = director;
         }
+
+        if (GetComponent<Phase4SelfTest>() == null && Phase4SelfTest.ShouldRun())
+        {
+            gameObject.AddComponent<Phase4SelfTest>().Director = director;
+        }
     }
 
     static void CreatePlayer(string name, Vector3 position, Color shirt, Color trousers, Color skin, Color helmet, bool withHelmet, bool pads)
@@ -269,7 +346,9 @@ public class GreyboxBootstrap : MonoBehaviour
             Fielder fielder = body.AddComponent<Fielder>();
             fielder.RoleName = names[i];
             fielder.Home = homes[i];
-            fielder.Figure = PlayerFigure.Attach(body.transform, shirt, trousers, skin, shirt, false, false);
+            GameObject model = CricketPlayerFactory.Spawn(names[i] + "Model", homes[i], CricketRole.Fielder, null, i + 3, shirt, trousers, null);
+            model.transform.SetParent(body.transform, true);
+            fielder.Figure = body.GetComponentInChildren<PlayerFigure>();
             fielders[i] = fielder;
         }
 

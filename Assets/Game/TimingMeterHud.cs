@@ -36,13 +36,23 @@ public class TimingMeterHud : MonoBehaviour
             GUI.Label(new Rect((Screen.width - 280f) * 0.5f, Screen.height * 0.38f, 280f, 36f), "STRIKE NOW", titleStyle);
         }
 
-        GUI.Box(new Rect(16f, 16f, 680f, 168f), GUIContent.none);
+        GUI.Box(new Rect(16f, 16f, 760f, 196f), GUIContent.none);
         string role = Director.Role == PlayRole.Bowling ? "You are bowling" : "You are batting";
         string camera = Director.Cameras != null ? Director.Cameras.Mode.ToString() : "Broadcast";
         string shot = Director.BatterControl != null ? Director.BatterControl.SelectedShot.ToString() : "Drive";
         GUI.Label(new Rect(28f, 22f, 656f, 24f), "Kingswater Oval   Harbor Kings vs Ridge Falcons", titleStyle);
         GUI.Label(new Rect(28f, 46f, 656f, 24f), Director.ScoreText + "   " + role + "   " + Director.DeliveryText + "   Camera: " + camera + "   Shot: " + shot, bodyStyle);
-        GUI.Label(new Rect(28f, 72f, 656f, 96f), Director.HelpText, bodyStyle);
+        GUI.Label(new Rect(28f, 72f, 736f, 48f), Director.HelpText, bodyStyle);
+        string history = Director.Scoreboard != null ? Director.Scoreboard.HistoryText : "";
+        string fow = Director.Scoreboard != null ? Director.Scoreboard.FallOfWickets : "";
+        GUI.Label(new Rect(28f, 120f, 736f, 24f), "This over: " + history, bodyStyle);
+        GUI.Label(new Rect(28f, 144f, 736f, 24f), string.IsNullOrEmpty(fow) ? "Fall of wickets: none" : "Fall of wickets: " + fow, bodyStyle);
+        GUI.Label(new Rect(28f, 168f, 736f, 24f), Director.Audio != null ? Director.Audio.LastCommentary : "", bodyStyle);
+        string banner = Director.Scoreboard != null ? Director.Scoreboard.BannerNow : "";
+        if (!string.IsNullOrEmpty(banner))
+        {
+            GUI.Label(new Rect((Screen.width - 420f) * 0.5f, Screen.height * 0.22f, 420f, 64f), banner, titleStyle);
+        }
 
         const float width = 460f;
         const float height = 26f;

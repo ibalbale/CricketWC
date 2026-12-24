@@ -1,0 +1,82 @@
+{
+  "height_m": 1.845,
+  "bone_count": 52,
+  "meshes": [
+    {
+      "name": "Player_Uniform",
+      "vertices": 5792,
+      "triangles": 8872,
+      "material_slots": 6,
+      "invalid_weight_vertices": 0
+    },
+    {
+      "name": "Player_Skin",
+      "vertices": 5680,
+      "triangles": 11048,
+      "material_slots": 6,
+      "invalid_weight_vertices": 0
+    },
+    {
+      "name": "Equipment_Gloves",
+      "vertices": 3780,
+      "triangles": 7400,
+      "material_slots": 4,
+      "invalid_weight_vertices": 0
+    },
+    {
+      "name": "Equipment_Pads",
+      "vertices": 3900,
+      "triangles": 7704,
+      "material_slots": 3,
+      "invalid_weight_vertices": 0
+    },
+    {
+      "name": "Equipment_Helmet",
+      "vertices": 3000,
+      "triangles": 5588,
+      "material_slots": 2,
+      "invalid_weight_vertices": 0
+    },
+    {
+      "name": "Equipment_Bat",
+      "vertices": 1161,
+      "triangles": 1742,
+      "material_slots": 6,
+      "invalid_weight_vertices": 0
+    }
+  ],
+  "total_triangles": 42354,
+  "mobile_triangles": 19893,
+  "mobile_meshes": [
+    {
+      "name": "Player_Uniform_Mobile",
+      "triangles": 5500,
+      "invalid_weight_vertices": 0
+    },
+    {
+      "name": "Player_Skin_Mobile",
+      "triangles": 4749,
+      "invalid_weight_vertices": 0
+    },
+    {
+      "name": "Equipment_Gloves_Mobile",
+      "triangles": 3182,
+      "invalid_weight_vertices": 0
+    },
+    {
+      "name": "Equipment_Pads_Mobile",
+      "triangles": 3312,
+      "invalid_weight_vertices": 0
+    },
+    {
+      "name": "Equipment_Helmet_Mobile",
+      "triangles": 2401,
+      "invalid_weight_vertices": 0
+    },
+    {
+      "name": "Equipment_Bat_Mobile",
+      "triangles": 749,
+      "invalid_weight_vertices": 0
+    }
+  ]
+}

@@ -53,7 +53,7 @@ public class Phase3SelfTest : MonoBehaviour
 
         bool stadium = GameObject.Find("Pavilion") != null && GameObject.Find("BoundaryRope") != null;
         bool crowd = GameObject.Find("Crowd") != null;
-        bool figure = GameObject.Find("Figure") != null;
+        bool figure = GameObject.Find("Figure") != null || GameObject.Find("BatterModel") != null;
         if (stadium && crowd && figure && dove && Director != null && Director.Ball != null && Director.Ball.WasHit)
         {
             Pass("stadium crowd figure hit dive");

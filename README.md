@@ -21,8 +21,11 @@ Phase 1 greybox is in `Assets/Scenes/GreyboxPitch.unity`:
 - Fast, medium, spin, yorker, and bouncer deliveries
 - Kingswater Oval greybox with stands, pavilion, sight screens, floodlights, fictional hoardings, harbor skyline, and a crowd
 - A short 5-over innings score
+- Boundary fours and sixes, bowled dismissals, a ball-by-ball scoreboard, and FOUR / SIX / WICKET presentation
+- Directional batting with a ground shot radar, crowd reactions, cinematic cameras, and skippable replays
+- The supplied CricketBatsman humanoid model with role equipment, kit colors, and jersey nameplates
 
-Open the repository root in Unity Hub with Unity `6000.7.1f1`, then open `GreyboxPitch` and press Play. You start batting for Harbor Kings. Space bowls. A/D moves on the crease. 1 defend, 2 drive, 3 pull, 4 cut. Space or a shot key plays the stroke when the marker is in the yellow. A catch before the bounce is out. After a hit the batters run, and fielders throw at the stumps. B switches to bowling: A/D sets line, W/S sets length, Q changes delivery type, Space bowls. C cycles cameras. R starts the innings again.
+Open the repository root in Unity Hub with Unity `6000.7.1f1`, then open `GreyboxPitch` and press Play. You start batting for Harbor Kings. Space bowls. A/D moves on the crease. Arrow keys aim the shot. Ctrl plus arrows is a defensive shot. Shift plus arrows is a lofted shot. Two arrows aim a diagonal. Space plays the stroke when the marker is in the yellow. A ball that reaches the rope after bouncing is four. A ball that clears the rope without bouncing is six. A catch before the bounce is out. After a hit the batters run, and fielders throw at the stumps. B switches to bowling: A/D sets line, W/S sets length, Q changes delivery type, Space bowls. C cycles cameras. Esc skips a celebration or replay. R starts the innings again.
 
 ## Identity check
 

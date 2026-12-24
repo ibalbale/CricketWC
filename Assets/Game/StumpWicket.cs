@@ -62,12 +62,30 @@ public class StumpWicket : MonoBehaviour
         broken = false;
         for (int i = 0; i < Stumps.Length; i++)
         {
+            Rigidbody stumpBody = Stumps[i].GetComponent<Rigidbody>();
+            if (stumpBody != null)
+            {
+                DestroyImmediate(stumpBody);
+            }
+
             Stumps[i].localPosition = stumpRest[i];
             Stumps[i].localRotation = stumpRot[i];
         }
 
         for (int i = 0; i < Bails.Length; i++)
         {
+            Rigidbody bailBody = Bails[i].GetComponent<Rigidbody>();
+            if (bailBody != null)
+            {
+                DestroyImmediate(bailBody);
+            }
+
+            Collider bailCollider = Bails[i].GetComponent<Collider>();
+            if (bailCollider != null)
+            {
+                DestroyImmediate(bailCollider);
+            }
+
             Bails[i].gameObject.SetActive(true);
             Bails[i].localPosition = bailRest[i];
             Bails[i].localRotation = bailRot[i];
@@ -85,12 +103,38 @@ public class StumpWicket : MonoBehaviour
         broken = true;
         for (int i = 0; i < Stumps.Length; i++)
         {
-            Stumps[i].Rotate(Random.Range(-18f, 18f), 0f, Random.Range(-12f, 12f));
+            Rigidbody stumpBody = Stumps[i].GetComponent<Rigidbody>();
+            if (stumpBody == null)
+            {
+                stumpBody = Stumps[i].gameObject.AddComponent<Rigidbody>();
+            }
+
+            stumpBody.mass = 0.4f;
+            stumpBody.AddTorque(Random.insideUnitSphere * 2.4f, ForceMode.Impulse);
         }
 
         for (int i = 0; i < Bails.Length; i++)
         {
-            Bails[i].position += new Vector3(Random.Range(-0.2f, 0.2f), 0.25f, Random.Range(0.1f, 0.4f));
+            Bails[i].gameObject.SetActive(true);
+            if (Bails[i].GetComponent<Collider>() == null)
+            {
+                BoxCollider bailCollider = Bails[i].gameObject.AddComponent<BoxCollider>();
+                bailCollider.size = new Vector3(0.12f, 0.04f, 0.04f);
+            }
+
+            Rigidbody bailBody = Bails[i].GetComponent<Rigidbody>();
+            if (bailBody == null)
+            {
+                bailBody = Bails[i].gameObject.AddComponent<Rigidbody>();
+            }
+
+            bailBody.mass = 0.05f;
+            bailBody.AddForce(new Vector3(Random.Range(-0.6f, 0.6f), 1.8f, Random.Range(0.4f, 1.2f)), ForceMode.Impulse);
+        }
+
+        if (ball.Body != null)
+        {
+            ball.Body.linearVelocity = Vector3.Reflect(ball.Body.linearVelocity, Vector3.forward) * 0.42f + Vector3.up * 0.6f;
         }
 
         if (Director != null)
