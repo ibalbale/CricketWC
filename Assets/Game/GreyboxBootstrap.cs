@@ -163,6 +163,11 @@ public class GreyboxBootstrap : MonoBehaviour
         {
             gameObject.AddComponent<Phase1SelfTest>().Director = director;
         }
+
+        if (GetComponent<Phase1LoftTest>() == null && Phase1LoftTest.ShouldRun())
+        {
+            gameObject.AddComponent<Phase1LoftTest>().Director = director;
+        }
     }
 
     static StumpWicket CreateWicket(Vector3 basePosition, Material material, bool solidStumps)
