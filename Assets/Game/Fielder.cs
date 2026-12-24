@@ -3,24 +3,48 @@ using UnityEngine;
 public class Fielder : MonoBehaviour
 {
     public string RoleName;
-    public float Speed = 7.2f;
+    public float Speed = 12.5f;
     public Vector3 Home;
+    public PlayerFigure Figure;
 
     public bool HasBall { get; private set; }
+    public bool DidDive { get; private set; }
 
     CricketBall heldBall;
+    float diveUntil;
 
     public void ResetHome()
     {
         HasBall = false;
         heldBall = null;
+        DidDive = false;
+        diveUntil = 0f;
         transform.position = Home;
+        transform.rotation = Quaternion.identity;
+    }
+
+    public void DiveToward(Vector3 target)
+    {
+        DidDive = true;
+        diveUntil = Time.time + 0.55f;
+        if (Figure != null)
+        {
+            Figure.BeginDive(target);
+        }
+
+        Vector3 flat = new Vector3(target.x, transform.position.y, target.z);
+        transform.position = Vector3.MoveTowards(transform.position, flat, Speed * 1.8f * Step());
     }
 
     public void Chase(Vector3 target)
     {
         Vector3 flat = new Vector3(target.x, transform.position.y, target.z);
-        transform.position = Vector3.MoveTowards(transform.position, flat, Speed * Time.deltaTime);
+        float speed = Time.time < diveUntil ? Speed * 1.8f : Speed;
+        transform.position = Vector3.MoveTowards(transform.position, flat, speed * Step());
+        if (Figure != null)
+        {
+            Figure.SetMoving(true);
+        }
         Vector3 look = flat - transform.position;
         look.y = 0f;
         if (look.sqrMagnitude > 0.01f)
@@ -37,7 +61,8 @@ public class Fielder : MonoBehaviour
         }
 
         float distance = Vector3.Distance(new Vector3(transform.position.x, 0f, transform.position.z), new Vector3(ball.transform.position.x, 0f, ball.transform.position.z));
-        if (distance > 0.85f)
+        float reach = Time.time < diveUntil ? 1.55f : 0.85f;
+        if (distance > reach)
         {
             return false;
         }
@@ -77,5 +102,10 @@ public class Fielder : MonoBehaviour
         HasBall = false;
         heldBall = null;
         return true;
+    }
+
+    static float Step()
+    {
+        return Time.deltaTime > 0.0001f ? Time.deltaTime : 0.02f;
     }
 }

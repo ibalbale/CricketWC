@@ -12,6 +12,7 @@ public class FielderPack : MonoBehaviour
     bool settled;
 
     public bool Settled => settled;
+    public bool LastDive { get; private set; }
     public string Status { get; private set; } = "";
 
     public void ResetField()
@@ -19,6 +20,7 @@ public class FielderPack : MonoBehaviour
         chaser = null;
         returning = false;
         settled = false;
+        LastDive = false;
         Status = "";
         if (Fielders == null)
         {
@@ -69,7 +71,16 @@ public class FielderPack : MonoBehaviour
 
         if (!returning)
         {
+            float gap = Vector3.Distance(new Vector3(chaser.transform.position.x, 0f, chaser.transform.position.z), new Vector3(Ball.transform.position.x, 0f, Ball.transform.position.z));
+            if (!LastDive && gap < 8.5f)
+            {
+                chaser.DiveToward(Ball.transform.position);
+                LastDive = true;
+                Status = chaser.RoleName + " diving";
+            }
+
             chaser.Chase(Ball.transform.position);
+
             if (chaser.TryGather(Ball))
             {
                 if (!Ball.HasBouncedAfterHit && Ball.transform.position.y > 0.45f)

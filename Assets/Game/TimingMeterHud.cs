@@ -36,12 +36,13 @@ public class TimingMeterHud : MonoBehaviour
             GUI.Label(new Rect((Screen.width - 280f) * 0.5f, Screen.height * 0.38f, 280f, 36f), "STRIKE NOW", titleStyle);
         }
 
-        GUI.Box(new Rect(16f, 16f, 620f, 148f), GUIContent.none);
+        GUI.Box(new Rect(16f, 16f, 680f, 168f), GUIContent.none);
         string role = Director.Role == PlayRole.Bowling ? "You are bowling" : "You are batting";
         string camera = Director.Cameras != null ? Director.Cameras.Mode.ToString() : "Broadcast";
         string shot = Director.BatterControl != null ? Director.BatterControl.SelectedShot.ToString() : "Drive";
-        GUI.Label(new Rect(28f, 24f, 596f, 28f), role + "   Camera: " + camera + "   Shot: " + shot, titleStyle);
-        GUI.Label(new Rect(28f, 54f, 596f, 96f), Director.HelpText, bodyStyle);
+        GUI.Label(new Rect(28f, 22f, 656f, 24f), "Kingswater Oval   Harbor Kings vs Ridge Falcons", titleStyle);
+        GUI.Label(new Rect(28f, 46f, 656f, 24f), Director.ScoreText + "   " + role + "   Camera: " + camera + "   Shot: " + shot, bodyStyle);
+        GUI.Label(new Rect(28f, 72f, 656f, 96f), Director.HelpText, bodyStyle);
 
         const float width = 460f;
         const float height = 26f;

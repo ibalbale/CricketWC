@@ -21,6 +21,11 @@ public class BallPrototypeDirector : MonoBehaviour
     public bool BallInPlay { get; private set; }
     public PlayRole Role { get; private set; } = PlayRole.Batting;
     public float LastBowlLineX { get; private set; }
+    public int Runs { get; private set; }
+    public int Wickets { get; private set; }
+    public int BallsBowled { get; private set; }
+    public bool InningsOver { get; private set; }
+    public string ScoreText => "Harbor Kings " + Runs + "/" + Wickets + "   Overs " + (BallsBowled / 6) + "." + (BallsBowled % 6) + "/5";
 
     float deliveryStart;
     float hitTime;
@@ -58,7 +63,13 @@ public class BallPrototypeDirector : MonoBehaviour
 
         if (WasResetPressed())
         {
+            ResetInnings();
             BowlNext();
+            return;
+        }
+
+        if (InningsOver)
+        {
             return;
         }
 
@@ -244,7 +255,7 @@ public class BallPrototypeDirector : MonoBehaviour
             StatusText = Fielders.Status;
         }
 
-        if (Time.time - hitTime > 8f)
+        if (Time.time - hitTime > 14f)
         {
             FinishDelivery(Ball.WasHit ? "Runs" : LastOutcome);
         }
@@ -261,8 +272,46 @@ public class BallPrototypeDirector : MonoBehaviour
         BallInPlay = false;
         WaitingForNextBall = true;
         LastOutcome = outcome;
+        ApplyScore(outcome);
+        if (InningsOver)
+        {
+            StatusText = "Innings over  " + ScoreText;
+            HelpText = "Harbor Kings finished on " + Runs + " for " + Wickets + ". Press R to play again.";
+            return;
+        }
+
         StatusText = outcome + "  —  Space to bowl again";
         HelpText = OutcomeHelp(outcome);
+    }
+
+    void ApplyScore(string outcome)
+    {
+        BallsBowled++;
+        if (outcome == "Caught" || outcome == "Bowled")
+        {
+            Wickets++;
+        }
+        else if (outcome.Contains("Middled"))
+        {
+            Runs += outcome.Contains("drive") || outcome.Contains("pull") ? 6 : 4;
+        }
+        else if (outcome.Contains("Timed") || outcome == "Returned" || outcome == "Runs")
+        {
+            Runs += 1;
+        }
+
+        if (Wickets >= 10 || BallsBowled >= 30)
+        {
+            InningsOver = true;
+        }
+    }
+
+    void ResetInnings()
+    {
+        Runs = 0;
+        Wickets = 0;
+        BallsBowled = 0;
+        InningsOver = false;
     }
 
     void ApplyRole()

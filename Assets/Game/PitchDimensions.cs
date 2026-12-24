@@ -14,7 +14,7 @@ public static class PitchDimensions
     public const float BallRadius = 0.036f;
     public const float PoppingCrease = 1.22f;
     public const float ReturnCrease = 1.32f;
-    public const float OutfieldRadius = 55f;
+    public const float OutfieldRadius = 68f;
 
     public static Vector3 BatterStumps => new Vector3(0f, 0f, HalfLength);
     public static Vector3 BowlerStumps => new Vector3(0f, 0f, -HalfLength);
