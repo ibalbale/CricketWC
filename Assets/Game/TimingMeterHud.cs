@@ -31,15 +31,17 @@ public class TimingMeterHud : MonoBehaviour
         DrawWorldLabel(Batter, "Batter", Color.white, 1.15f);
         DrawWorldLabel(Bat, "Bat", new Color(1f, 0.86f, 0.45f), 0.55f);
         DrawWorldLabel(Stumps, "Stumps", new Color(1f, 0.86f, 0.45f), 1.05f);
-
         if (Director.DeliveryLive && Director.Timing01 >= 0.42f && Director.Timing01 <= 0.62f)
         {
             GUI.Label(new Rect((Screen.width - 280f) * 0.5f, Screen.height * 0.38f, 280f, 36f), "STRIKE NOW", titleStyle);
         }
 
-        GUI.Box(new Rect(16f, 16f, 560f, 118f), GUIContent.none);
-        GUI.Label(new Rect(28f, 24f, 536f, 28f), "You are batting", titleStyle);
-        GUI.Label(new Rect(28f, 54f, 536f, 70f), Director.HelpText, bodyStyle);
+        GUI.Box(new Rect(16f, 16f, 620f, 148f), GUIContent.none);
+        string role = Director.Role == PlayRole.Bowling ? "You are bowling" : "You are batting";
+        string camera = Director.Cameras != null ? Director.Cameras.Mode.ToString() : "Broadcast";
+        string shot = Director.BatterControl != null ? Director.BatterControl.SelectedShot.ToString() : "Drive";
+        GUI.Label(new Rect(28f, 24f, 596f, 28f), role + "   Camera: " + camera + "   Shot: " + shot, titleStyle);
+        GUI.Label(new Rect(28f, 54f, 596f, 96f), Director.HelpText, bodyStyle);
 
         const float width = 460f;
         const float height = 26f;
@@ -47,7 +49,7 @@ public class TimingMeterHud : MonoBehaviour
         float y = Screen.height - 86f;
 
         GUI.Box(new Rect(x - 10f, y - 40f, width + 20f, 118f), GUIContent.none);
-        GUI.Label(new Rect(x, y - 34f, width, 26f), "Watch the yellow ball. Swing when it reaches the bat.", bodyStyle);
+        GUI.Label(new Rect(x, y - 34f, width, 26f), "Watch the yellow ball. Play the shot when it reaches the bat.", bodyStyle);
 
         DrawRect(new Rect(x, y, width, height), new Color(0.12f, 0.12f, 0.12f, 0.92f));
         DrawRect(new Rect(x + width * 0.40f, y, width * 0.20f, height), new Color(0.2f, 0.7f, 0.28f, 0.95f));
