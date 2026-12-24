@@ -78,8 +78,8 @@ public class MatchCameraDirector : MonoBehaviour
 
     void FrameBatter()
     {
-        Vector3 batterPosition = Batter != null ? Batter.position : PitchDimensions.BatterCrease + Vector3.up;
-        Vector3 desired = batterPosition + new Vector3(0.55f, 0.85f, 1.55f);
+        Vector3 batterPosition = Batter != null ? Batter.position : PitchDimensions.BatterCrease;
+        Vector3 desired = new Vector3(batterPosition.x + 0.35f, 2.15f, batterPosition.z + 3.4f);
         transform.position = Vector3.Lerp(transform.position, desired, 1f - Mathf.Exp(-8f * Time.deltaTime));
         Vector3 look = Ball.position;
         if (cricketBall != null && cricketBall.WasHit)

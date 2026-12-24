@@ -18,8 +18,9 @@ public class BatterControl : MonoBehaviour
             return;
         }
 
-        Vector3 crease = PitchDimensions.BatterCrease + new Vector3(-0.7f, 0.9f, 0.05f);
+        Vector3 crease = PitchDimensions.BatterCrease + new Vector3(-0.7f, Batter.position.y > 0.4f ? 0.9f : 0f, 0.05f);
         Batter.position = crease;
+        Batter.rotation = Quaternion.identity;
         SelectedShot = ShotKind.Drive;
     }
 
@@ -83,12 +84,12 @@ public class BatterControl : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
-            if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed)
+            if (keyboard.aKey.isPressed)
             {
                 axis -= 1f;
             }
 
-            if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed)
+            if (keyboard.dKey.isPressed)
             {
                 axis += 1f;
             }

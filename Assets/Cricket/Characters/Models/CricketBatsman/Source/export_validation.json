@@ -1,0 +1,50 @@
+{
+  "CricketBatsman.fbx": {
+    "imported": true,
+    "bones": 52,
+    "skinned_meshes": 6,
+    "triangles": 42354,
+    "height_m": 1.845,
+    "non_normalized_or_unweighted_vertices": 0,
+    "max_displacement_m_after_right_arm_rotation": {
+      "Equipment_Helmet": 0.0,
+      "Equipment_Bat": 0.34199,
+      "Equipment_Gloves": 0.38515,
+      "Equipment_Pads": 0.0,
+      "Player_Skin": 0.38384,
+      "Player_Uniform": 0.08021
+    }
+  },
+  "CricketBatsman_Mobile.fbx": {
+    "imported": true,
+    "bones": 52,
+    "skinned_meshes": 6,
+    "triangles": 19889,
+    "height_m": 1.845,
+    "non_normalized_or_unweighted_vertices": 0,
+    "max_displacement_m_after_right_arm_rotation": {
+      "Equipment_Gloves_Mobile": 0.38516,
+      "Equipment_Bat_Mobile": 0.34207,
+      "Equipment_Pads_Mobile": 0.0,
+      "Equipment_Helmet_Mobile": 0.0,
+      "Player_Skin_Mobile": 0.38384,
+      "Player_Uniform_Mobile": 0.08023
+    }
+  },
+  "CricketBatsman.glb": {
+    "imported": true,
+    "bones": 52,
+    "skinned_meshes": 6,
+    "triangles": 42354,
+    "height_m": 1.845,
+    "non_normalized_or_unweighted_vertices": 0,
+    "max_displacement_m_after_right_arm_rotation": {
+      "Equipment_Bat": 0.34199,
+      "Equipment_Gloves": 0.38515,
+      "Equipment_Helmet": 0.0,
+      "Equipment_Pads": 0.0,
+      "Player_Skin": 0.38384,
+      "Player_Uniform": 0.08021
+    }
+  }
+}

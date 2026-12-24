@@ -1,0 +1,40 @@
+{
+  "units": "meters",
+  "unity_coordinate_convention": "X horizontal / Y up / Z along pitch",
+  "pitch": {
+    "length_between_wickets": 20.1168,
+    "width": 3.048,
+    "popping_crease_offset": 1.2192,
+    "wicket_a": [
+      0,
+      0.008,
+      -10.0584
+    ],
+    "wicket_b": [
+      0,
+      0.008,
+      10.0584
+    ]
+  },
+  "boundary": {
+    "shape": "ellipse",
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "inner_radius_x": 70.0,
+    "inner_radius_z": 65.0,
+    "rope_radius": 0.055
+  },
+  "ground": {
+    "radius_x": 79.0,
+    "radius_z": 75.0,
+    "playing_surface_y": 0
+  },
+  "stadium": {
+    "sections": 16,
+    "individual_seats": 16864,
+    "design": "Fictional STRIKE PARK"
+  }
+}

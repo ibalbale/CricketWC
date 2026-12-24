@@ -45,19 +45,23 @@ public class GreyboxBootstrap : MonoBehaviour
         ground.AddComponent<PitchSurface>();
         SetBounce(ground, 0.28f, 0.82f);
 
-        GameObject outfield = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        outfield.name = "Outfield";
-        outfield.transform.position = new Vector3(0f, -0.05f, 0f);
-        outfield.transform.localScale = new Vector3(PitchDimensions.OutfieldRadius * 2f, 0.05f, PitchDimensions.OutfieldRadius * 2f);
-        outfield.GetComponent<Renderer>().sharedMaterial = grassMat;
-        DestroyNow(outfield.GetComponent<Collider>());
+        bool venueLoaded = StrikeParkVenue.Build();
+        if (!venueLoaded)
+        {
+            GameObject outfield = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            outfield.name = "Outfield";
+            outfield.transform.position = new Vector3(0f, -0.05f, 0f);
+            outfield.transform.localScale = new Vector3(PitchDimensions.OutfieldRadius * 2f, 0.05f, PitchDimensions.OutfieldRadius * 2f);
+            outfield.GetComponent<Renderer>().sharedMaterial = grassMat;
+            DestroyNow(outfield.GetComponent<Collider>());
 
-        Material stoneMat = MakeMaterial(new Color(0.72f, 0.7f, 0.64f));
-        Material seatMat = MakeMaterial(new Color(0.12f, 0.38f, 0.4f));
-        Material ropeMat = MakeMaterial(new Color(0.92f, 0.9f, 0.82f));
-        Material screenMat = MakeMaterial(new Color(0.94f, 0.94f, 0.9f));
-        Material waterMat = MakeMaterial(new Color(0.16f, 0.38f, 0.52f));
-        KingswaterStadium.Build(grassMat, stoneMat, seatMat, ropeMat, screenMat, waterMat);
+            Material stoneMat = MakeMaterial(new Color(0.72f, 0.7f, 0.64f));
+            Material seatMat = MakeMaterial(new Color(0.12f, 0.38f, 0.4f));
+            Material ropeMat = MakeMaterial(new Color(0.92f, 0.9f, 0.82f));
+            Material screenMat = MakeMaterial(new Color(0.94f, 0.94f, 0.9f));
+            Material waterMat = MakeMaterial(new Color(0.16f, 0.38f, 0.52f));
+            KingswaterStadium.Build(grassMat, stoneMat, seatMat, ropeMat, screenMat, waterMat);
+        }
 
         GameObject pitchCollider = new GameObject("PitchCollider");
         pitchCollider.transform.position = new Vector3(0f, -0.12f, 0f);
@@ -66,19 +70,27 @@ public class GreyboxBootstrap : MonoBehaviour
         pitchCollider.AddComponent<PitchSurface>();
         SetBounce(pitchCollider, 0.58f, 0.35f);
 
-        GameObject pitch = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        pitch.name = "Pitch";
-        pitch.transform.position = new Vector3(0f, 0.01f, 0f);
-        pitch.transform.localScale = new Vector3(PitchDimensions.Width, 0.04f, PitchDimensions.Length);
-        pitch.GetComponent<Renderer>().sharedMaterial = pitchMat;
-        DestroyNow(pitch.GetComponent<Collider>());
+        if (!venueLoaded)
+        {
+            GameObject pitch = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pitch.name = "Pitch";
+            pitch.transform.position = new Vector3(0f, 0.01f, 0f);
+            pitch.transform.localScale = new Vector3(PitchDimensions.Width, 0.04f, PitchDimensions.Length);
+            pitch.GetComponent<Renderer>().sharedMaterial = pitchMat;
+            DestroyNow(pitch.GetComponent<Collider>());
 
-        CreateCrease("BowlingCrease", new Vector3(0f, 0.035f, -PitchDimensions.HalfLength), creaseMat);
-        CreateCrease("BattingCrease", new Vector3(0f, 0.035f, PitchDimensions.HalfLength - PitchDimensions.PoppingCrease), creaseMat);
+            CreateCrease("BowlingCrease", new Vector3(0f, 0.035f, -PitchDimensions.HalfLength), creaseMat);
+            CreateCrease("BattingCrease", new Vector3(0f, 0.035f, PitchDimensions.HalfLength - PitchDimensions.PoppingCrease), creaseMat);
+        }
 
         StumpWicket wicket = CreateWicket(PitchDimensions.BatterStumps, stumpMat, true);
         StumpWicket bowlerWicket = CreateWicket(PitchDimensions.BowlerStumps, stumpMat, true);
         bowlerWicket.SetArmed(false);
+        if (venueLoaded)
+        {
+            HideRenderers(wicket.gameObject);
+            HideRenderers(bowlerWicket.gameObject);
+        }
 
         Color kingsTeal = new Color(0.055f, 0.486f, 0.482f);
         Color kingsGold = new Color(0.831f, 0.627f, 0.09f);
@@ -86,17 +98,29 @@ public class GreyboxBootstrap : MonoBehaviour
         Color falconCream = new Color(0.953f, 0.902f, 0.784f);
         Color skin = new Color(0.72f, 0.52f, 0.38f);
 
+        System.Collections.Generic.List<CatalogPlayer> kings = PlayerCatalog.LoadTeam("harbor-kings");
+        System.Collections.Generic.List<CatalogPlayer> falcons = PlayerCatalog.LoadTeam("ridge-falcons");
+        CatalogPlayer striker = kings.Count > 0 ? kings[0] : null;
+        CatalogPlayer partner = kings.Count > 1 ? kings[1] : null;
+
         GameObject batter = new GameObject("Batter");
         batter.name = "Batter";
-        batter.transform.position = PitchDimensions.BatterCrease + new Vector3(-0.7f, 0.9f, 0.05f);
-        PlayerFigure batterFigure = PlayerFigure.Attach(batter.transform, kingsTeal, kingsTeal, skin, kingsTeal, true, true);
-
+        batter.transform.position = PitchDimensions.BatterCrease + new Vector3(-0.7f, 0f, 0.05f);
+        batter.transform.rotation = Quaternion.identity;
         Transform bat = CreateBat(batter.transform, batBladeMat, batHandleMat);
-        batterFigure.HoldBat(bat);
+        GameObject batterModel = CricketPlayerFactory.Spawn("BatterModel", batter.transform.position, CricketRole.Batter, striker, 1, kingsTeal, kingsGold, bat);
+        batterModel.transform.SetParent(batter.transform, true);
+        batterModel.transform.localPosition = Vector3.zero;
+        batterModel.transform.localRotation = Quaternion.LookRotation(Vector3.back);
+        PlayerFigure batterFigure = batter.GetComponentInChildren<PlayerFigure>();
+        if (batterFigure != null)
+        {
+            batterFigure.HoldBat(bat);
+        }
 
         GameObject hit = new GameObject("BatHitBox");
         hit.transform.SetParent(batter.transform, false);
-        hit.transform.localPosition = new Vector3(0.45f, -0.2f, 0.7f);
+        hit.transform.localPosition = new Vector3(0.45f, 0.7f, 0.7f);
         BoxCollider hitBox = hit.AddComponent<BoxCollider>();
         hitBox.isTrigger = true;
         hitBox.size = new Vector3(1.35f, 1.2f, 1.8f);
@@ -120,11 +144,11 @@ public class GreyboxBootstrap : MonoBehaviour
         bowlerControl.Marker = marker.transform;
         bowlerControl.ResetAim();
 
-        CreatePlayer("Bowler", PitchDimensions.BowlerRelease + new Vector3(0f, -1.25f, -1.4f), falconMaroon, falconMaroon, skin, falconMaroon, false, false);
-        CreatePlayer("Keeper", PitchDimensions.BatterStumps + new Vector3(0f, 0f, 1.6f), falconMaroon, falconMaroon, skin, falconMaroon, true, true);
-        GameObject nonStriker = new GameObject("NonStriker");
-        nonStriker.transform.position = PitchDimensions.BowlerStumps + new Vector3(-1.4f, 0f, 0.4f);
-        PlayerFigure.Attach(nonStriker.transform, kingsTeal, kingsTeal, skin, kingsGold, true, true);
+        CatalogPlayer bowlerPlayer = falcons.Count > 8 ? falcons[8] : falcons.Count > 0 ? falcons[0] : null;
+        CatalogPlayer keeperPlayer = falcons.Count > 5 ? falcons[5] : null;
+        GameObject bowlerActor = CricketPlayerFactory.Spawn("Bowler", PitchDimensions.BowlerRelease + new Vector3(0f, -2.15f, -1.4f), CricketRole.Bowler, bowlerPlayer, 9, falconMaroon, falconCream, null);
+        CricketPlayerFactory.Spawn("Keeper", PitchDimensions.BatterStumps + new Vector3(0f, 0f, 1.6f), CricketRole.Keeper, keeperPlayer, 6, falconMaroon, falconCream, null);
+        GameObject nonStriker = CricketPlayerFactory.Spawn("NonStriker", PitchDimensions.BowlerStumps + new Vector3(-1.4f, 0f, 0.4f), CricketRole.Batter, partner, 2, kingsTeal, kingsGold, null);
 
         BatterRun runners = gameObject.AddComponent<BatterRun>();
         runners.Batter = batter.transform;
@@ -167,7 +191,8 @@ public class GreyboxBootstrap : MonoBehaviour
             camera.tag = "MainCamera";
         }
 
-        camera.transform.position = new Vector3(2.4f, 3.6f, -11.8f);
+        camera.transform.position = new Vector3(1.8f, 3.8f, 16.6f);
+        camera.transform.rotation = Quaternion.LookRotation(new Vector3(-0.35f, 1.15f, 6.2f) - camera.transform.position);
         camera.fieldOfView = 46f;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 200f;
@@ -206,11 +231,75 @@ public class GreyboxBootstrap : MonoBehaviour
         director.Fielders = pack;
         director.Runners = runners;
         director.BowlerWicket = bowlerWicket;
+        director.BatterActor = batter.transform;
+        director.BowlerActor = bowlerActor.transform;
+
+        ShotDirectionController shotDirection = gameObject.AddComponent<ShotDirectionController>();
+        shotDirection.LeftHanded = striker != null && striker.battingHand == "left";
+        director.ShotDirection = shotDirection;
+
+        GameObject radarObject = new GameObject("ShotRadar");
+        ShotRadarController radar = radarObject.AddComponent<ShotRadarController>();
+        radar.Batter = batter.transform;
+        radar.Direction = shotDirection;
+        radar.SectorOpacity = 0.5f;
+        radar.Build();
+        director.Radar = radar;
+
+        BoundaryDetector boundary = gameObject.AddComponent<BoundaryDetector>();
+        boundary.Ball = ball;
+        boundary.Director = director;
+        director.Boundary = boundary;
+
+        ScoreboardManager scoreboard = gameObject.AddComponent<ScoreboardManager>();
+        director.Scoreboard = scoreboard;
+
+        AudioManager audio = gameObject.AddComponent<AudioManager>();
+        audio.Build();
+        director.Audio = audio;
+
+        CrowdReactionManager crowd = gameObject.AddComponent<CrowdReactionManager>();
+        GameObject crowdRoot = GameObject.Find("Crowd");
+        crowd.Crowd = crowdRoot != null ? crowdRoot.GetComponent<CrowdBob>() : null;
+        crowd.Audio = audio;
+        director.Crowd = crowd;
+
+        CameraManager presentation = camera.gameObject.AddComponent<CameraManager>();
+        presentation.Gameplay = cameras;
+        presentation.Ball = ball.transform;
+        presentation.Batter = batter.transform;
+        presentation.Bowler = bowlerActor.transform;
+        director.PresentationCamera = presentation;
+
+        ReplayManager replay = gameObject.AddComponent<ReplayManager>();
+        replay.Ball = ball.transform;
+        replay.Lens = camera;
+        director.Replay = replay;
+
+        BattingController batting = gameObject.AddComponent<BattingController>();
+        batting.Legacy = batterControl;
+        batting.Direction = shotDirection;
+        batting.Attributes = batterModel.GetComponent<CricketPlayerAttributes>();
+        director.Batting = batting;
+
+        PlayerEntryExitController walk = gameObject.AddComponent<PlayerEntryExitController>();
+        walk.Animation = batterModel.GetComponent<CricketPlayerAnimationController>();
+        director.Walk = walk;
+
+        PlayerCelebrationController celebration = gameObject.AddComponent<PlayerCelebrationController>();
+        celebration.Animation = batterModel.GetComponent<CricketPlayerAnimationController>();
+        celebration.Bowler = bowlerActor.transform;
+        director.Celebration = celebration;
+
+        ballObject.AddComponent<BallPhysicsController>().Ball = ball;
+        WicketDetector wicketDetector = gameObject.AddComponent<WicketDetector>();
+        wicketDetector.Bind(wicket, director);
         pack.Ball = ball;
         pack.Director = director;
         wicket.Director = director;
         bowlerWicket.Director = director;
 
+        gameObject.AddComponent<DeviceProfilerHud>();
         TimingMeterHud hud = gameObject.AddComponent<TimingMeterHud>();
         hud.Director = director;
         hud.Ball = ball.transform;
@@ -237,6 +326,11 @@ public class GreyboxBootstrap : MonoBehaviour
         if (GetComponent<Phase3SelfTest>() == null && Phase3SelfTest.ShouldRun())
         {
             gameObject.AddComponent<Phase3SelfTest>().Director = director;
+        }
+
+        if (GetComponent<Phase4SelfTest>() == null && Phase4SelfTest.ShouldRun())
+        {
+            gameObject.AddComponent<Phase4SelfTest>().Director = director;
         }
     }
 
@@ -269,7 +363,9 @@ public class GreyboxBootstrap : MonoBehaviour
             Fielder fielder = body.AddComponent<Fielder>();
             fielder.RoleName = names[i];
             fielder.Home = homes[i];
-            fielder.Figure = PlayerFigure.Attach(body.transform, shirt, trousers, skin, shirt, false, false);
+            GameObject model = CricketPlayerFactory.Spawn(names[i] + "Model", homes[i], CricketRole.Fielder, null, i + 3, shirt, trousers, null);
+            model.transform.SetParent(body.transform, true);
+            fielder.Figure = body.GetComponentInChildren<PlayerFigure>();
             fielders[i] = fielder;
         }
 
@@ -383,6 +479,15 @@ public class GreyboxBootstrap : MonoBehaviour
             frictionCombine = PhysicsMaterialCombine.Average
         };
         target.GetComponent<Collider>().material = material;
+    }
+
+    static void HideRenderers(GameObject root)
+    {
+        Renderer[] renderers = root.GetComponentsInChildren<Renderer>();
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            renderers[i].enabled = false;
+        }
     }
 
     static void DestroyNow(Object target)
