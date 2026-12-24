@@ -5,6 +5,7 @@ public class TimingMeterHud : MonoBehaviour
     public BallPrototypeDirector Director;
     public Transform Ball;
     public Transform Batter;
+    public Transform Bat;
     public Transform Stumps;
 
     Texture2D white;
@@ -25,9 +26,16 @@ public class TimingMeterHud : MonoBehaviour
         }
 
         EnsureStyles();
-        DrawWorldLabel(Ball, "Ball", new Color(1f, 0.92f, 0.35f));
-        DrawWorldLabel(Batter, "Batter", Color.white);
-        DrawWorldLabel(Stumps, "Stumps", new Color(1f, 0.86f, 0.45f));
+        DrawBallMarker();
+        DrawWorldLabel(Ball, "Ball", new Color(1f, 0.95f, 0.2f), 0.55f);
+        DrawWorldLabel(Batter, "Batter", Color.white, 1.15f);
+        DrawWorldLabel(Bat, "Bat", new Color(1f, 0.86f, 0.45f), 0.55f);
+        DrawWorldLabel(Stumps, "Stumps", new Color(1f, 0.86f, 0.45f), 1.05f);
+
+        if (Director.DeliveryLive && Director.Timing01 >= 0.42f && Director.Timing01 <= 0.62f)
+        {
+            GUI.Label(new Rect((Screen.width - 280f) * 0.5f, Screen.height * 0.38f, 280f, 36f), "STRIKE NOW", titleStyle);
+        }
 
         GUI.Box(new Rect(16f, 16f, 560f, 118f), GUIContent.none);
         GUI.Label(new Rect(28f, 24f, 536f, 28f), "You are batting", titleStyle);
@@ -39,7 +47,7 @@ public class TimingMeterHud : MonoBehaviour
         float y = Screen.height - 86f;
 
         GUI.Box(new Rect(x - 10f, y - 40f, width + 20f, 118f), GUIContent.none);
-        GUI.Label(new Rect(x, y - 34f, width, 26f), "Press Space when the white marker is in the yellow", bodyStyle);
+        GUI.Label(new Rect(x, y - 34f, width, 26f), "Watch the yellow ball. Swing when it reaches the bat.", bodyStyle);
 
         DrawRect(new Rect(x, y, width, height), new Color(0.12f, 0.12f, 0.12f, 0.92f));
         DrawRect(new Rect(x + width * 0.40f, y, width * 0.20f, height), new Color(0.2f, 0.7f, 0.28f, 0.95f));
@@ -51,7 +59,30 @@ public class TimingMeterHud : MonoBehaviour
         GUI.Label(new Rect(x, y + 32f, width, 28f), Director.StatusText, titleStyle);
     }
 
-    void DrawWorldLabel(Transform target, string text, Color color)
+    void DrawBallMarker()
+    {
+        Camera camera = Camera.main;
+        if (camera == null || Ball == null)
+        {
+            return;
+        }
+
+        Vector3 screen = camera.WorldToScreenPoint(Ball.position);
+        if (screen.z < 0.2f)
+        {
+            return;
+        }
+
+        float size = Mathf.Clamp(220f / screen.z, 18f, 42f);
+        float x = screen.x - size * 0.5f;
+        float y = Screen.height - screen.y - size * 0.5f;
+        DrawRect(new Rect(x, y, size, 3f), new Color(1f, 0.95f, 0.15f, 0.95f));
+        DrawRect(new Rect(x, y + size - 3f, size, 3f), new Color(1f, 0.95f, 0.15f, 0.95f));
+        DrawRect(new Rect(x, y, 3f, size), new Color(1f, 0.95f, 0.15f, 0.95f));
+        DrawRect(new Rect(x + size - 3f, y, 3f, size), new Color(1f, 0.95f, 0.15f, 0.95f));
+    }
+
+    void DrawWorldLabel(Transform target, string text, Color color, float height)
     {
         Camera camera = Camera.main;
         if (camera == null || target == null)
@@ -59,7 +90,7 @@ public class TimingMeterHud : MonoBehaviour
             return;
         }
 
-        Vector3 screen = camera.WorldToScreenPoint(target.position + Vector3.up * 1.15f);
+        Vector3 screen = camera.WorldToScreenPoint(target.position + Vector3.up * height);
         if (screen.z < 0.2f)
         {
             return;

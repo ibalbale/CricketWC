@@ -14,7 +14,7 @@ Phase 0 is in place:
 Phase 1 greybox is in `Assets/Scenes/GreyboxPitch.unity`:
 
 - Regulation pitch and stumps
-- Ball flight, bounce, bat contact, and stump collision
+- A visible bat, a bright ball with trail and ground shadow, bounce, bat contact, and stump collision
 - Timing meter and one broadcast camera
 
 Open the repository root in Unity Hub with Unity `6000.7.1f1`, then open `GreyboxPitch` and press Play. You are batting. Press Space to bowl the ball, then press Space again when the timing marker is in the yellow. R bowls again.

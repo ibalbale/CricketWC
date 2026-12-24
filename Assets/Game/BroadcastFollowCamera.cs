@@ -3,8 +3,8 @@ using UnityEngine;
 public class BroadcastFollowCamera : MonoBehaviour
 {
     public Transform Ball;
-    public Vector3 RestPosition = new Vector3(1.8f, 4.4f, -13.6f);
-    public Vector3 LookPoint = new Vector3(0f, 0.85f, 6.4f);
+    public Vector3 RestPosition = new Vector3(2.4f, 3.6f, -11.8f);
+    public Vector3 LookPoint = new Vector3(-0.15f, 0.9f, 7.4f);
 
     void LateUpdate()
     {
