@@ -1,0 +1,36 @@
+{
+  "kits": [
+    {
+      "id": "kit-harbor-kings",
+      "teamId": "harbor-kings",
+      "displayName": "Harbor Kings Match Kit",
+      "shirt": "teal body with a gold shoulder yoke",
+      "trousers": "teal",
+      "helmet": "teal shell with a gold centre stripe",
+      "pads": "off-white",
+      "crestId": "crest-harbor-kings"
+    },
+    {
+      "id": "kit-ridge-falcons",
+      "teamId": "ridge-falcons",
+      "displayName": "Ridge Falcons Match Kit",
+      "shirt": "maroon body with cream side panels",
+      "trousers": "maroon",
+      "helmet": "maroon shell with a cream centre stripe",
+      "pads": "cream",
+      "crestId": "crest-ridge-falcons"
+    }
+  ],
+  "crests": [
+    {
+      "id": "crest-harbor-kings",
+      "teamId": "harbor-kings",
+      "brief": "Original mark: a simple crown over a single harbor wave, teal field, gold linework. No real club, board, or sponsor geometry."
+    },
+    {
+      "id": "crest-ridge-falcons",
+      "teamId": "ridge-falcons",
+      "brief": "Original mark: a falcon in a shallow dive over a ridge line, maroon field, cream linework. No real club, board, or sponsor geometry."
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "brands": [
+    {
+      "id": "brand-tide-timber",
+      "displayName": "Tide and Timber",
+      "use": "hoarding"
+    },
+    {
+      "id": "brand-northline-optics",
+      "displayName": "Northline Optics",
+      "use": "hoarding"
+    },
+    {
+      "id": "brand-kestrel-mutual",
+      "displayName": "Kestrel Mutual",
+      "use": "hoarding"
+    },
+    {
+      "id": "brand-brine-and-co",
+      "displayName": "Brine and Co",
+      "use": "hoarding"
+    },
+    {
+      "id": "brand-highwire-transit",
+      "displayName": "Highwire Transit",
+      "use": "hoarding"
+    },
+    {
+      "id": "brand-lantern-mill",
+      "displayName": "Lantern Mill",
+      "use": "hoarding"
+    }
+  ]
+}

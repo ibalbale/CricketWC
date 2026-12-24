@@ -1,0 +1,32 @@
+{
+  "stadiums": [
+    {
+      "id": "kingswater-oval",
+      "displayName": "Kingswater Oval",
+      "city": "Kingswater",
+      "region": "Tidal Reach",
+      "capacity": 28000,
+      "homeTeamId": "harbor-kings",
+      "defaultTimeOfDay": "day",
+      "pitchProfileId": "true-day",
+      "boundaryRadiusMeters": 68,
+      "lightingPreset": "coastal-day",
+      "sliceHero": true,
+      "notes": "Coastal oval with original stands, a pale stone pavilion, and a fictional harbor skyline. Day lighting for the first slice."
+    },
+    {
+      "id": "ridge-park",
+      "displayName": "Ridge Park",
+      "city": "Highridge",
+      "region": "North Marches",
+      "capacity": 16500,
+      "homeTeamId": "ridge-falcons",
+      "defaultTimeOfDay": "day",
+      "pitchProfileId": "true-day",
+      "boundaryRadiusMeters": 64,
+      "lightingPreset": "upland-day",
+      "sliceHero": false,
+      "notes": "Home ground for Ridge Falcons. Catalogued for team identity; the first playable slice still uses Kingswater Oval."
+    }
+  ]
+}
