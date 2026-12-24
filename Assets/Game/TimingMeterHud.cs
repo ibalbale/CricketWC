@@ -31,7 +31,6 @@ public class TimingMeterHud : MonoBehaviour
         DrawWorldLabel(Batter, "Batter", Color.white, 1.15f);
         DrawWorldLabel(Bat, "Bat", new Color(1f, 0.86f, 0.45f), 0.55f);
         DrawWorldLabel(Stumps, "Stumps", new Color(1f, 0.86f, 0.45f), 1.05f);
-
         if (Director.DeliveryLive && Director.Timing01 >= 0.42f && Director.Timing01 <= 0.62f)
         {
             GUI.Label(new Rect((Screen.width - 280f) * 0.5f, Screen.height * 0.38f, 280f, 36f), "STRIKE NOW", titleStyle);
