@@ -15,9 +15,10 @@ Phase 1 greybox is in `Assets/Scenes/GreyboxPitch.unity`:
 
 - Regulation pitch and stumps
 - A visible bat, a bright ball with trail and ground shadow, bounce, bat contact, and stump collision
-- Timing meter and one broadcast camera that follows the ball after a shot
+- Timing meter and broadcast, batter, and bowler cameras
+- Batter movement, defend / drive / pull / cut, bowling line and length, and capsule fielders that chase and return the ball
 
-Open the repository root in Unity Hub with Unity `6000.7.1f1`, then open `GreyboxPitch` and press Play. You are batting. Press Space to bowl the ball, then press Space again when the timing marker is in the yellow. R bowls again.
+Open the repository root in Unity Hub with Unity `6000.7.1f1`, then open `GreyboxPitch` and press Play. You start batting. Space bowls. A/D moves on the crease. 1 defend, 2 drive, 3 pull, 4 cut. Space or a shot key plays the stroke when the marker is in the yellow. B switches to bowling: A/D sets line, W/S sets length, Space bowls. C cycles cameras. R bowls again.
 
 ## Identity check
 

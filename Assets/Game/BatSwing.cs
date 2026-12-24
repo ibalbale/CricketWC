@@ -8,6 +8,7 @@ public class BatSwing : MonoBehaviour
 
     public bool IsSwinging { get; private set; }
     public float LastSwingQuality { get; private set; }
+    public ShotKind LastShot { get; private set; } = ShotKind.Drive;
 
     float swingUntil;
     float swingStarted;
@@ -35,6 +36,11 @@ public class BatSwing : MonoBehaviour
 
     public void TrySwing(float quality, float durationSeconds)
     {
+        TrySwing(quality, durationSeconds, LastShot);
+    }
+
+    public void TrySwing(float quality, float durationSeconds, ShotKind shot)
+    {
         if (IsSwinging)
         {
             return;
@@ -42,6 +48,7 @@ public class BatSwing : MonoBehaviour
 
         IsSwinging = true;
         LastSwingQuality = quality;
+        LastShot = shot;
         swingStarted = Time.time;
         swingUntil = swingStarted + Mathf.Max(0.05f, durationSeconds);
         if (HitBox != null)
@@ -61,7 +68,7 @@ public class BatSwing : MonoBehaviour
         float t = 1f - Mathf.Clamp01((swingUntil - Time.time) / duration);
         if (BatVisual != null)
         {
-            BatVisual.localRotation = restRotation * Quaternion.Euler(0f, Mathf.Lerp(-70f, 50f, t), 18f);
+            BatVisual.localRotation = restRotation * SwingPose(LastShot, t);
         }
 
         if (Time.time >= swingUntil)
@@ -88,5 +95,20 @@ public class BatSwing : MonoBehaviour
         }
 
         director.NotifyBatContact(ball, LastSwingQuality);
+    }
+
+    static Quaternion SwingPose(ShotKind shot, float t)
+    {
+        switch (shot)
+        {
+            case ShotKind.Defend:
+                return Quaternion.Euler(Mathf.Lerp(-8f, 12f, t), Mathf.Lerp(-18f, 8f, t), 8f);
+            case ShotKind.Pull:
+                return Quaternion.Euler(0f, Mathf.Lerp(-20f, 95f, t), 28f);
+            case ShotKind.Cut:
+                return Quaternion.Euler(0f, Mathf.Lerp(-95f, -10f, t), 22f);
+            default:
+                return Quaternion.Euler(0f, Mathf.Lerp(-70f, 50f, t), 18f);
+        }
     }
 }

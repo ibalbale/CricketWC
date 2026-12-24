@@ -94,6 +94,22 @@ public class GreyboxBootstrap : MonoBehaviour
         BatHitRelay relay = hit.AddComponent<BatHitRelay>();
         relay.Swing = swing;
 
+        BatterControl batterControl = gameObject.AddComponent<BatterControl>();
+        batterControl.Batter = batter.transform;
+
+        GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        marker.name = "BowlMarker";
+        marker.transform.localScale = new Vector3(0.28f, 0.01f, 0.28f);
+        marker.GetComponent<Renderer>().sharedMaterial = creaseMat;
+        DestroyNow(marker.GetComponent<Collider>());
+        BowlerControl bowlerControl = gameObject.AddComponent<BowlerControl>();
+        bowlerControl.Marker = marker.transform;
+        bowlerControl.ResetAim();
+
+        FielderPack pack = gameObject.AddComponent<FielderPack>();
+        pack.Fielders = CreateFielders(batterMat);
+        pack.ChaseEnabled = !Phase1SelfTest.ShouldRun() && !Phase1LoftTest.ShouldRun();
+
         GameObject ballObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         ballObject.name = "Ball";
         ballObject.transform.position = PitchDimensions.BowlerRelease;
@@ -137,6 +153,16 @@ public class GreyboxBootstrap : MonoBehaviour
         }
 
         follow.Ball = ball.transform;
+        MatchCameraDirector cameras = camera.gameObject.GetComponent<MatchCameraDirector>();
+        if (cameras == null)
+        {
+            cameras = camera.gameObject.AddComponent<MatchCameraDirector>();
+        }
+
+        cameras.Ball = ball.transform;
+        cameras.Batter = batter.transform;
+        cameras.Broadcast = follow;
+        cameras.SetMode(MatchCameraMode.Broadcast);
 
         Light sun = FindAnyObjectByType<Light>();
         if (sun != null)
@@ -149,6 +175,12 @@ public class GreyboxBootstrap : MonoBehaviour
         director.Ball = ball;
         director.Bat = swing;
         director.Wicket = wicket;
+        director.BatterControl = batterControl;
+        director.Bowler = bowlerControl;
+        director.Cameras = cameras;
+        director.Fielders = pack;
+        pack.Ball = ball;
+        pack.Director = director;
         wicket.Director = director;
 
         TimingMeterHud hud = gameObject.AddComponent<TimingMeterHud>();
@@ -168,6 +200,42 @@ public class GreyboxBootstrap : MonoBehaviour
         {
             gameObject.AddComponent<Phase1LoftTest>().Director = director;
         }
+
+        if (GetComponent<Phase2SelfTest>() == null && Phase2SelfTest.ShouldRun())
+        {
+            gameObject.AddComponent<Phase2SelfTest>().Director = director;
+        }
+    }
+
+    static Fielder[] CreateFielders(Material material)
+    {
+        string[] names = { "Point", "Cover", "MidOff", "MidOn", "Midwicket", "FineLeg", "LongOff" };
+        Vector3[] homes =
+        {
+            new Vector3(12f, 0.9f, 10f),
+            new Vector3(14f, 0.9f, 2f),
+            new Vector3(8f, 0.9f, -4f),
+            new Vector3(-8f, 0.9f, -4f),
+            new Vector3(-14f, 0.9f, 2f),
+            new Vector3(-10f, 0.9f, 12f),
+            new Vector3(6f, 0.9f, -18f)
+        };
+
+        Fielder[] fielders = new Fielder[names.Length];
+        for (int i = 0; i < names.Length; i++)
+        {
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = names[i];
+            body.transform.position = homes[i];
+            body.GetComponent<Renderer>().sharedMaterial = material;
+            DestroyNow(body.GetComponent<Collider>());
+            Fielder fielder = body.AddComponent<Fielder>();
+            fielder.RoleName = names[i];
+            fielder.Home = homes[i];
+            fielders[i] = fielder;
+        }
+
+        return fielders;
     }
 
     static StumpWicket CreateWicket(Vector3 basePosition, Material material, bool solidStumps)
