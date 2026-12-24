@@ -38,7 +38,7 @@ public class TimingMeterHud : MonoBehaviour
         string role = Director.Role == PlayRole.Bowling ? "You are bowling" : "You are batting";
         string camera = Director.Cameras != null ? Director.Cameras.Mode.ToString() : "Broadcast";
         string shot = Director.ShotDirection != null ? Director.ShotDirection.Direction.ToString() : "StraightDrive";
-        GUI.Label(new Rect(28f, 22f, panelWidth - 24f, 24f), "Kingswater Oval   Harbor Kings vs Ridge Falcons", titleStyle);
+        GUI.Label(new Rect(28f, 22f, panelWidth - 24f, 24f), "STRIKE PARK   Harbor Kings vs Ridge Falcons", titleStyle);
         GUI.Label(new Rect(28f, 46f, panelWidth - 24f, 24f), Director.ScoreText + "   " + role + "   " + Director.DeliveryText + "   Camera: " + camera + "   Shot: " + shot, bodyStyle);
         GUI.Label(new Rect(28f, 70f, panelWidth - 24f, 40f), Director.HelpText, bodyStyle);
         string history = Director.Scoreboard != null ? Director.Scoreboard.HistoryText : "";

@@ -64,7 +64,7 @@ public class CrowdReactionManager : MonoBehaviour
     {
         mode = "ambient";
         ScreenText = "";
-        SetScreen("Kingswater Oval");
+        SetScreen("STRIKE PARK");
         if (Crowd != null)
         {
             Crowd.SetReaction(CrowdMood.Ambient);

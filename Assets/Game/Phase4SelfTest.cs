@@ -36,6 +36,9 @@ public class Phase4SelfTest : MonoBehaviour
             Assert(!BoundaryDetector.CrossedRope(new Vector3(0f, 1f, 0f), new Vector3(10f, 1f, -10f), 68f), "inside");
             Assert(BoundaryDetector.CrossedRope(new Vector3(0f, 1f, -60f), new Vector3(0f, 1f, -70f), 68f), "cross");
             Assert(BoundaryDetector.CrossedRope(new Vector3(0f, 8f, -67.2f), new Vector3(0f, 8f, -69.4f), 68f), "fast cross");
+            Assert(!BoundaryDetector.CrossedEllipse(new Vector3(0f, 1f, 0f), new Vector3(10f, 1f, -10f), 70f, 65f), "ellipse inside");
+            Assert(BoundaryDetector.CrossedEllipse(new Vector3(0f, 1f, -60f), new Vector3(0f, 1f, -70f), 70f, 65f), "ellipse cross");
+            Assert(GameObject.Find("StrikePark") != null, "strike park");
 
             ScoreboardManager board = gameObject.AddComponent<ScoreboardManager>();
             board.BeginInnings(null);

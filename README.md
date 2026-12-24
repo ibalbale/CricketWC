@@ -19,7 +19,7 @@ Phase 1 greybox is in `Assets/Scenes/GreyboxPitch.unity`:
 - Batter movement, defend / drive / pull / cut, bowling line and length, and fielders that chase, dive, catch, and throw at the stumps
 - Original humanoid players in Harbor Kings and Ridge Falcons kits, with the batter holding the bat
 - Fast, medium, spin, yorker, and bouncer deliveries
-- Kingswater Oval greybox with stands, pavilion, sight screens, floodlights, fictional hoardings, harbor skyline, and a crowd
+- STRIKE PARK venue with pitch, oval ground, boundary rope, two-tier stadium, floodlights, and seat-based crowd
 - A short 5-over innings score
 - Boundary fours and sixes, bowled dismissals, a ball-by-ball scoreboard, and FOUR / SIX / WICKET presentation
 - Directional batting with a ground shot radar, crowd reactions, cinematic cameras, and skippable replays

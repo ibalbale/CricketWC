@@ -45,19 +45,23 @@ public class GreyboxBootstrap : MonoBehaviour
         ground.AddComponent<PitchSurface>();
         SetBounce(ground, 0.28f, 0.82f);
 
-        GameObject outfield = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        outfield.name = "Outfield";
-        outfield.transform.position = new Vector3(0f, -0.05f, 0f);
-        outfield.transform.localScale = new Vector3(PitchDimensions.OutfieldRadius * 2f, 0.05f, PitchDimensions.OutfieldRadius * 2f);
-        outfield.GetComponent<Renderer>().sharedMaterial = grassMat;
-        DestroyNow(outfield.GetComponent<Collider>());
+        bool venueLoaded = StrikeParkVenue.Build();
+        if (!venueLoaded)
+        {
+            GameObject outfield = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            outfield.name = "Outfield";
+            outfield.transform.position = new Vector3(0f, -0.05f, 0f);
+            outfield.transform.localScale = new Vector3(PitchDimensions.OutfieldRadius * 2f, 0.05f, PitchDimensions.OutfieldRadius * 2f);
+            outfield.GetComponent<Renderer>().sharedMaterial = grassMat;
+            DestroyNow(outfield.GetComponent<Collider>());
 
-        Material stoneMat = MakeMaterial(new Color(0.72f, 0.7f, 0.64f));
-        Material seatMat = MakeMaterial(new Color(0.12f, 0.38f, 0.4f));
-        Material ropeMat = MakeMaterial(new Color(0.92f, 0.9f, 0.82f));
-        Material screenMat = MakeMaterial(new Color(0.94f, 0.94f, 0.9f));
-        Material waterMat = MakeMaterial(new Color(0.16f, 0.38f, 0.52f));
-        KingswaterStadium.Build(grassMat, stoneMat, seatMat, ropeMat, screenMat, waterMat);
+            Material stoneMat = MakeMaterial(new Color(0.72f, 0.7f, 0.64f));
+            Material seatMat = MakeMaterial(new Color(0.12f, 0.38f, 0.4f));
+            Material ropeMat = MakeMaterial(new Color(0.92f, 0.9f, 0.82f));
+            Material screenMat = MakeMaterial(new Color(0.94f, 0.94f, 0.9f));
+            Material waterMat = MakeMaterial(new Color(0.16f, 0.38f, 0.52f));
+            KingswaterStadium.Build(grassMat, stoneMat, seatMat, ropeMat, screenMat, waterMat);
+        }
 
         GameObject pitchCollider = new GameObject("PitchCollider");
         pitchCollider.transform.position = new Vector3(0f, -0.12f, 0f);
@@ -66,19 +70,27 @@ public class GreyboxBootstrap : MonoBehaviour
         pitchCollider.AddComponent<PitchSurface>();
         SetBounce(pitchCollider, 0.58f, 0.35f);
 
-        GameObject pitch = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        pitch.name = "Pitch";
-        pitch.transform.position = new Vector3(0f, 0.01f, 0f);
-        pitch.transform.localScale = new Vector3(PitchDimensions.Width, 0.04f, PitchDimensions.Length);
-        pitch.GetComponent<Renderer>().sharedMaterial = pitchMat;
-        DestroyNow(pitch.GetComponent<Collider>());
+        if (!venueLoaded)
+        {
+            GameObject pitch = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pitch.name = "Pitch";
+            pitch.transform.position = new Vector3(0f, 0.01f, 0f);
+            pitch.transform.localScale = new Vector3(PitchDimensions.Width, 0.04f, PitchDimensions.Length);
+            pitch.GetComponent<Renderer>().sharedMaterial = pitchMat;
+            DestroyNow(pitch.GetComponent<Collider>());
 
-        CreateCrease("BowlingCrease", new Vector3(0f, 0.035f, -PitchDimensions.HalfLength), creaseMat);
-        CreateCrease("BattingCrease", new Vector3(0f, 0.035f, PitchDimensions.HalfLength - PitchDimensions.PoppingCrease), creaseMat);
+            CreateCrease("BowlingCrease", new Vector3(0f, 0.035f, -PitchDimensions.HalfLength), creaseMat);
+            CreateCrease("BattingCrease", new Vector3(0f, 0.035f, PitchDimensions.HalfLength - PitchDimensions.PoppingCrease), creaseMat);
+        }
 
         StumpWicket wicket = CreateWicket(PitchDimensions.BatterStumps, stumpMat, true);
         StumpWicket bowlerWicket = CreateWicket(PitchDimensions.BowlerStumps, stumpMat, true);
         bowlerWicket.SetArmed(false);
+        if (venueLoaded)
+        {
+            HideRenderers(wicket.gameObject);
+            HideRenderers(bowlerWicket.gameObject);
+        }
 
         Color kingsTeal = new Color(0.055f, 0.486f, 0.482f);
         Color kingsGold = new Color(0.831f, 0.627f, 0.09f);
@@ -467,6 +479,15 @@ public class GreyboxBootstrap : MonoBehaviour
             frictionCombine = PhysicsMaterialCombine.Average
         };
         target.GetComponent<Collider>().material = material;
+    }
+
+    static void HideRenderers(GameObject root)
+    {
+        Renderer[] renderers = root.GetComponentsInChildren<Renderer>();
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            renderers[i].enabled = false;
+        }
     }
 
     static void DestroyNow(Object target)

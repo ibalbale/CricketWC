@@ -1,0 +1,101 @@
+{
+  "CricketBoundary.fbx": {
+    "import_ok": true,
+    "mesh_objects": 1,
+    "triangles": 7200,
+    "bounds_m_blender_xyz": [
+      140.22,
+      130.22,
+      0.10464
+    ],
+    "materials": 2
+  },
+  "CricketGround.fbx": {
+    "import_ok": true,
+    "mesh_objects": 3,
+    "triangles": 2292,
+    "bounds_m_blender_xyz": [
+      158.0,
+      150.0,
+      0.30502
+    ],
+    "materials": 4
+  },
+  "CricketPitch.fbx": {
+    "import_ok": true,
+    "mesh_objects": 4,
+    "triangles": 24,
+    "bounds_m_blender_xyz": [
+      12.4,
+      27.0,
+      0.009
+    ],
+    "materials": 3
+  },
+  "CricketStadium.fbx": {
+    "import_ok": true,
+    "mesh_objects": 39,
+    "triangles": 412256,
+    "bounds_m_blender_xyz": [
+      223.39999,
+      215.39999,
+      32.88803
+    ],
+    "materials": 15
+  },
+  "CricketStadium_Mobile.fbx": {
+    "import_ok": true,
+    "mesh_objects": 24,
+    "triangles": 98016,
+    "bounds_m_blender_xyz": [
+      223.39999,
+      215.39999,
+      32.88803
+    ],
+    "materials": 15
+  },
+  "CricketVenue_Complete.fbx": {
+    "import_ok": true,
+    "mesh_objects": 57,
+    "triangles": 423844,
+    "bounds_m_blender_xyz": [
+      223.39999,
+      215.39999,
+      33.18002
+    ],
+    "materials": 23
+  },
+  "CricketVenue_Complete.glb": {
+    "import_ok": true,
+    "mesh_objects": 57,
+    "triangles": 423844,
+    "bounds_m_blender_xyz": [
+      223.39999,
+      215.39999,
+      33.18
+    ],
+    "materials": 23
+  },
+  "CricketVenue_Mobile.fbx": {
+    "import_ok": true,
+    "mesh_objects": 42,
+    "triangles": 109604,
+    "bounds_m_blender_xyz": [
+      223.39999,
+      215.39999,
+      33.18002
+    ],
+    "materials": 23
+  },
+  "CricketWicket.fbx": {
+    "import_ok": true,
+    "mesh_objects": 5,
+    "triangles": 1036,
+    "bounds_m_blender_xyz": [
+      0.2286,
+      0.0368,
+      0.72131
+    ],
+    "materials": 1
+  }
+}
