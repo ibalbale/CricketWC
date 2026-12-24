@@ -214,6 +214,11 @@ public class BallPrototypeDirector : MonoBehaviour
             BatterControl.ResetStance();
         }
 
+        if (Walk != null && BatterActor != null)
+        {
+            Walk.SnapToCrease(BatterActor, BatterActor.position);
+        }
+
         if (Runners != null)
         {
             Runners.StopRun();

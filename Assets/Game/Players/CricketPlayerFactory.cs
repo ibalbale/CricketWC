@@ -26,6 +26,8 @@ public static class CricketPlayerFactory
 
         instance.name = name;
         instance.transform.position = new Vector3(position.x, 0f, position.z);
+        instance.transform.rotation = role == CricketRole.Batter ? Quaternion.LookRotation(Vector3.back) : Quaternion.LookRotation(Vector3.forward);
+        NormalizeHeight(instance);
         Animator animator = instance.GetComponent<Animator>();
         if (animator == null)
         {
@@ -61,6 +63,27 @@ public static class CricketPlayerFactory
         }
 
         return instance;
+    }
+
+    static void NormalizeHeight(GameObject instance)
+    {
+        Renderer[] renderers = instance.GetComponentsInChildren<SkinnedMeshRenderer>();
+        if (renderers.Length == 0)
+        {
+            return;
+        }
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            bounds.Encapsulate(renderers[i].bounds);
+        }
+
+        if (bounds.size.y < 0.2f || bounds.size.y > 3.2f)
+        {
+            float scale = 1.845f / Mathf.Max(0.01f, bounds.size.y);
+            instance.transform.localScale = instance.transform.localScale * scale;
+        }
     }
 
     static GameObject LoadModel()

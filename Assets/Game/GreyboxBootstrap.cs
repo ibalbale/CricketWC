@@ -94,9 +94,12 @@ public class GreyboxBootstrap : MonoBehaviour
         GameObject batter = new GameObject("Batter");
         batter.name = "Batter";
         batter.transform.position = PitchDimensions.BatterCrease + new Vector3(-0.7f, 0f, 0.05f);
+        batter.transform.rotation = Quaternion.identity;
         Transform bat = CreateBat(batter.transform, batBladeMat, batHandleMat);
         GameObject batterModel = CricketPlayerFactory.Spawn("BatterModel", batter.transform.position, CricketRole.Batter, striker, 1, kingsTeal, kingsGold, bat);
         batterModel.transform.SetParent(batter.transform, true);
+        batterModel.transform.localPosition = Vector3.zero;
+        batterModel.transform.localRotation = Quaternion.LookRotation(Vector3.back);
         PlayerFigure batterFigure = batter.GetComponentInChildren<PlayerFigure>();
         if (batterFigure != null)
         {
@@ -176,7 +179,8 @@ public class GreyboxBootstrap : MonoBehaviour
             camera.tag = "MainCamera";
         }
 
-        camera.transform.position = new Vector3(2.4f, 3.6f, -11.8f);
+        camera.transform.position = new Vector3(1.8f, 3.8f, 16.6f);
+        camera.transform.rotation = Quaternion.LookRotation(new Vector3(-0.35f, 1.15f, 6.2f) - camera.transform.position);
         camera.fieldOfView = 46f;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 200f;
@@ -283,6 +287,7 @@ public class GreyboxBootstrap : MonoBehaviour
         wicket.Director = director;
         bowlerWicket.Director = director;
 
+        gameObject.AddComponent<DeviceProfilerHud>();
         TimingMeterHud hud = gameObject.AddComponent<TimingMeterHud>();
         hud.Director = director;
         hud.Ball = ball.transform;

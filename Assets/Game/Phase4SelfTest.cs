@@ -54,7 +54,26 @@ public class Phase4SelfTest : MonoBehaviour
 
             bool model = Resources.Load<GameObject>("CricketPlayer") != null || GameObject.Find("BatterModel") != null;
             Assert(model, "player model");
-            Pass("rules directions boundary scoreboard model");
+            GameObject batter = GameObject.Find("Batter");
+            Assert(batter != null, "batter object");
+            Assert(batter.transform.position.z > 6f, "batter at batting end");
+            GameObject batterModel = GameObject.Find("BatterModel");
+            Assert(batterModel != null, "batter model");
+            SkinnedMeshRenderer[] skins = batterModel.GetComponentsInChildren<SkinnedMeshRenderer>();
+            bool visible = false;
+            Bounds bounds = new Bounds(batterModel.transform.position, Vector3.zero);
+            for (int i = 0; i < skins.Length; i++)
+            {
+                if (skins[i] != null && skins[i].enabled)
+                {
+                    visible = true;
+                    bounds.Encapsulate(skins[i].bounds);
+                }
+            }
+
+            Assert(visible, "batter visible");
+            Assert(bounds.size.y > 1.4f && bounds.size.y < 2.4f, "batter height " + bounds.size.y.ToString("0.00"));
+            Pass("rules directions boundary scoreboard model crease");
         }
         catch (Exception ex)
         {

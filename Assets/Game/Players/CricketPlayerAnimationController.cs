@@ -23,6 +23,19 @@ public class CricketPlayerAnimationController : MonoBehaviour
     {
         State = state;
         actionUntil = Time.time + duration;
+        if (animator != null && animator.runtimeAnimatorController != null)
+        {
+            animator.SetFloat("Move", state == "walk" || state == "run" ? 1f : 0f);
+            if (state == "shot")
+            {
+                animator.SetTrigger("Shot");
+            }
+
+            if (state == "celebrate")
+            {
+                animator.SetTrigger("Celebrate");
+            }
+        }
     }
 
     void LateUpdate()

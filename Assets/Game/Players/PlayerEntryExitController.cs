@@ -4,8 +4,8 @@ public class PlayerEntryExitController : MonoBehaviour
 {
     public Transform Actor;
     public CricketPlayerAnimationController Animation;
-    public Vector3 Pavilion = new Vector3(0f, 0f, -78f);
-    public float Speed = 2.4f;
+    public Vector3 Pavilion = new Vector3(-8f, 0f, 16.5f);
+    public float Speed = 3.1f;
 
     Vector3 goal;
     bool moving;
@@ -22,6 +22,7 @@ public class PlayerEntryExitController : MonoBehaviour
             return;
         }
 
+        Actor.gameObject.SetActive(true);
         Actor.position = Pavilion;
         goal = crease;
         moving = true;
@@ -51,6 +52,25 @@ public class PlayerEntryExitController : MonoBehaviour
         }
     }
 
+    public void SnapToCrease(Transform actor, Vector3 crease)
+    {
+        Actor = actor;
+        moving = false;
+        leaving = false;
+        if (Actor == null)
+        {
+            return;
+        }
+
+        Actor.gameObject.SetActive(true);
+        Actor.position = crease;
+        Actor.rotation = Quaternion.identity;
+        if (Animation != null)
+        {
+            Animation.Play("stance", 0.2f);
+        }
+    }
+
     void Update()
     {
         if (!moving || Actor == null)
@@ -72,9 +92,13 @@ public class PlayerEntryExitController : MonoBehaviour
             {
                 Actor.gameObject.SetActive(false);
             }
-            else if (Animation != null)
+            else
             {
-                Animation.Play("stance", 0.2f);
+                Actor.rotation = Quaternion.identity;
+                if (Animation != null)
+                {
+                    Animation.Play("stance", 0.2f);
+                }
             }
         }
     }

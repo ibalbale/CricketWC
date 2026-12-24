@@ -21,20 +21,27 @@ public class ShotRadarController : MonoBehaviour
         filter = gameObject.AddComponent<MeshFilter>();
         meshRenderer = gameObject.AddComponent<MeshRenderer>();
         filter.sharedMesh = mesh;
-        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+        Shader shader = Shader.Find("Sprites/Default");
         if (shader == null)
         {
-            shader = Shader.Find("Sprites/Default");
+            shader = Shader.Find("Universal Render Pipeline/Unlit");
         }
 
         Material material = new Material(shader);
         material.color = new Color(0.95f, 0.82f, 0.2f, SectorOpacity);
+        material.renderQueue = 3000;
         if (material.HasProperty("_Surface"))
         {
             material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetInt("_ZWrite", 0);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         }
 
         meshRenderer.sharedMaterial = material;
+        SectorOpacity = 0.5f;
         meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         RebuildMesh();
     }
@@ -65,7 +72,7 @@ public class ShotRadarController : MonoBehaviour
         }
 
         shownYaw = Mathf.LerpAngle(shownYaw, Direction.YawDegrees, 1f - Mathf.Exp(-RotateSpeed * Time.deltaTime));
-        transform.position = new Vector3(Batter.position.x, 0.04f, Batter.position.z);
+        transform.position = new Vector3(Batter.position.x, 0.035f, Batter.position.z);
         transform.rotation = Quaternion.Euler(0f, shownYaw, 0f);
         Color color = IntentColor(Direction.Intent);
         color.a = SectorOpacity;

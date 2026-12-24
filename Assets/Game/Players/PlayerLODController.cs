@@ -3,7 +3,7 @@ using UnityEngine;
 public class PlayerLODController : MonoBehaviour
 {
     public bool PreferMobile;
-    public float CloseDistance = 12f;
+    public float CloseDistance = 18f;
 
     SkinnedMeshRenderer[] skins;
 
@@ -11,18 +11,20 @@ public class PlayerLODController : MonoBehaviour
     {
         skins = GetComponentsInChildren<SkinnedMeshRenderer>(true);
         PreferMobile = Application.isMobilePlatform;
+        ShowAllPlayableMeshes();
     }
 
     void LateUpdate()
     {
-        Camera camera = Camera.main;
-        if (camera == null || skins == null)
+        if (skins == null)
         {
             return;
         }
 
-        float distance = Vector3.Distance(camera.transform.position, transform.position);
+        Camera camera = Camera.main;
+        float distance = camera != null ? Vector3.Distance(camera.transform.position, transform.position) : 0f;
         bool low = PreferMobile || distance > CloseDistance;
+        bool hasMobile = HasAnyMobile();
         for (int i = 0; i < skins.Length; i++)
         {
             if (skins[i] == null)
@@ -30,25 +32,48 @@ public class PlayerLODController : MonoBehaviour
                 continue;
             }
 
-            bool mobileMesh = skins[i].name.Contains("Mobile");
-            if (skins[i].name.Contains("Player_") || skins[i].name.Contains("Equipment_"))
+            if (!skins[i].gameObject.activeSelf)
             {
-                skins[i].enabled = mobileMesh == low || (!HasMobileTwin(skins[i].name) && !low);
+                continue;
+            }
+
+            bool mobileMesh = skins[i].name.Contains("Mobile");
+            if (!hasMobile)
+            {
+                skins[i].enabled = true;
+                continue;
+            }
+
+            skins[i].enabled = mobileMesh == low;
+        }
+    }
+
+    public void ShowAllPlayableMeshes()
+    {
+        if (skins == null)
+        {
+            skins = GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        }
+
+        for (int i = 0; i < skins.Length; i++)
+        {
+            if (skins[i] != null && skins[i].gameObject.activeSelf)
+            {
+                skins[i].enabled = true;
             }
         }
     }
 
-    bool HasMobileTwin(string name)
+    bool HasAnyMobile()
     {
         if (skins == null)
         {
             return false;
         }
 
-        string twin = name.EndsWith("_Mobile") ? name.Replace("_Mobile", "") : name + "_Mobile";
         for (int i = 0; i < skins.Length; i++)
         {
-            if (skins[i] != null && skins[i].name == twin)
+            if (skins[i] != null && skins[i].name.Contains("Mobile"))
             {
                 return true;
             }

@@ -20,6 +20,7 @@ public class BatterControl : MonoBehaviour
 
         Vector3 crease = PitchDimensions.BatterCrease + new Vector3(-0.7f, Batter.position.y > 0.4f ? 0.9f : 0f, 0.05f);
         Batter.position = crease;
+        Batter.rotation = Quaternion.identity;
         SelectedShot = ShotKind.Drive;
     }
 

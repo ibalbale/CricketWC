@@ -611,14 +611,14 @@ Animator:
   m_GameObject: {fileID: 2153699602449404384}
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: 97f9ba723b1fe5649a6a30c6233cf6d8, type: 3}
-  m_Controller: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: b9f767e3c795b19408e37438d5e6487a, type: 2}
   m_CullingMode: 1
   m_UpdateMode: 0
   m_ApplyRootMotion: 1
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
-  m_WarningMessage: 
+  m_WarningMessage: "\nBinding warning: Some generic clip(s) animate transforms that are already bound by a Humanoid avatar. These transforms can only be changed by Humanoid clips.\n\tTransform 'Spine'\n\tTransform 'UpperArm.L'\n\tTransform 'UpperArm.R'\n\tFrom animation clip 'Stance'\n\tFrom animation clip 'Walk'\n\tFrom animation clip 'Drive'\n\tFrom animation clip 'Celebrate'"
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
