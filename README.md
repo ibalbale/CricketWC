@@ -6,7 +6,7 @@
 
 Phase 0 is in place:
 
-- Fictional identity catalog under `Assets/Content/Identities/`
+- Fictional identity catalog under `Assets/Content/Identities/` and the runtime player roster in `Assets/Resources/Identities/players.json`
 - IP denylist and checker under `Tools/`
 - Unity 6.7 LTS URP project pinned to Editor `6000.7.1f1`
 - Input System, Cinemachine, and desktop build profiles for Windows, Linux, and macOS
@@ -20,7 +20,7 @@ Phase 1 greybox is in `Assets/Scenes/GreyboxPitch.unity`:
 - Original humanoid players in Harbor Kings and Ridge Falcons kits, with the batter holding the bat
 - Fast, medium, spin, yorker, and bouncer deliveries
 - STRIKE PARK venue with pitch, oval ground, boundary rope, two-tier stadium, floodlights, and seat-based crowd
-- A short 5-over innings score
+- A top-left broadcast scoreboard with team score, overs, run rate, two batting cards, extras, partnership, current over and fall of wickets; wicket and incoming-player cards during presentation
 - Boundary fours and sixes, bowled dismissals, a ball-by-ball scoreboard, and FOUR / SIX / WICKET presentation
 - Directional batting with a ground shot radar, crowd reactions, cinematic cameras, and skippable replays
 - The supplied CricketBatsman humanoid model with role equipment, kit colors, and jersey nameplates
@@ -47,7 +47,8 @@ git lfs pull
 ## Layout
 
 - `Assets/Game/` — simulation, cameras, UI, AI
-- `Assets/Content/Identities/` — league, teams, players, kits, stadiums, brands
+- `Assets/Content/Identities/` — league, teams, kits, stadiums, brands
+- `Assets/Resources/Identities/players.json` — single canonical player roster included in desktop/mobile builds
 - `Assets/Content/Stadiums/`, `Kits/`, `Players/` — art that matches catalog ids
 - `Assets/Settings/` — URP assets and desktop build profiles
 - `Tools/` — denylist and identity checks

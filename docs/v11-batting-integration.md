@@ -65,3 +65,10 @@ branch until the match has been tested.
   threshold. Phase 4 covers 360-degree aim, diagonal aim, persistent crease
   selection, timing, ballistic bounce and bounded contact. These tests must
   still be executed in Unity; source-level checks aren't a playtest.
+
+## Broadcast scoring and wicket presentation
+- The safe-area-scaled scorebug remains at top left throughout gameplay and entry/exit: score, overs, CRR, extras, striker marker, both batters' R/B/4s/6s, current (or just completed) over, partnership and fall-of-wicket scores.
+- Wicket cards use a frozen dismissal record (name, dismissal, runs, balls, boundaries, strike rate, team score and over). Incoming cards track the actual next batter; on the last ball of an over the new batter walks to the non-striker end and the surviving partner takes strike. Play remains gated until the entrance finishes.
+- No-balls add to extras, not individual runs or legal-ball counts. The over timeline resets on the first delivery of the next over. Reset clears the full score and restores the opening pair.
+- The existing player roster moved to `Assets/Resources/Identities/players.json` (same content and Unity GUID) so names and replacements work in packaged builds, not only the editor. Edit that canonical roster going forward.
+- Phase 4 covers no-ball extras, over rollover, dismissal snapshots, strike rotation, replacement idempotence, all-out, reset, and runtime roster. Verify the actual HUD, ordinary and sixth-ball wicket entrances, and mobile safe-area layout in Unity Play mode.

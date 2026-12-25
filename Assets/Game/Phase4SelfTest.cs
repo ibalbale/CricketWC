@@ -98,6 +98,24 @@ public class Phase4SelfTest : MonoBehaviour
             board.RecordBall("W", 0, true, true, "Bowled");
             Assert(board.BringNextBatter() == third, "replacement identity");
             Assert(first.Out && board.Striker == partner && board.NonStriker == third, "sixth-ball wicket preserves partner");
+            Assert(board.LastWicket.BatterName == "First" && board.LastWicket.Overs == "1.0", "wicket snapshot at over end");
+            Assert(board.DisplayedOver == 1 && board.OverBalls.Count == 6, "completed over remains visible");
+            Assert(board.BringNextBatter() == null, "replacement is idempotent");
+            board.RecordBall("nb", 1, false, false, "");
+            Assert(board.TeamRuns == 1 && board.Extras == 1 && partner.Runs == 0 && partner.Balls == 0 && board.Balls == 6, "no ball team extra only");
+            Assert(board.DisplayedOver == 2 && board.OverBalls.Count == 1 && board.OverBalls[0] == "nb", "new over starts with extra");
+            board.RecordBall("1", 1, true, false, "");
+            Assert(board.Striker == third && partner.Runs == 1 && partner.Balls == 1, "odd run rotates strike");
+            board.RecordBall("4", 4, true, false, "");
+            Assert(third.Runs == 4 && third.Fours == 1 && third.Balls == 1 && board.PartnershipRuns == 6, "individual and partnership score");
+            board.RecordBall("W", 0, true, true, "Caught");
+            Assert(board.LastWicket.BatterName == "Replacement" && board.LastWicket.Runs == 4 && board.LastWicket.Balls == 2, "dismissed batting figures frozen");
+            Assert(board.WicketFalls.Count == 2 && !board.CanBringNext && board.BringNextBatter() == null, "all out, no phantom batter");
+            Assert(board.TeamRuns == 6 && board.OversText == "1.3", "innings totals");
+            board.BeginInnings(new[] { first, partner, third });
+            Assert(board.WicketFalls.Count == 0 && board.Extras == 0 && first.Balls == 0 && !first.Out && board.Striker == first && board.NonStriker == partner, "reset clears score and identities");
+            Assert(PlayerCatalog.LoadTeam("harbor-kings").Count >= 11, "runtime batting roster");
+
             if (Resources.Load<GameObject>(V11BatterMotion.ResourcePath) != null)
             {
                 var names = new System.Collections.Generic.HashSet<string>();
