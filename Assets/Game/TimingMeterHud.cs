@@ -63,7 +63,7 @@ public class TimingMeterHud : MonoBehaviour
         float y = Screen.height - 86f;
 
         GUI.Box(new Rect(x - 10f, y - 40f, width + 20f, 118f), GUIContent.none);
-        GUI.Label(new Rect(x, y - 34f, width, 26f), "Watch the yellow ball. Play the shot when it reaches the bat.", bodyStyle);
+        GUI.Label(new Rect(x, y - 34f, width, 26f), "Press Space as the timing marker reaches green.", bodyStyle);
 
         DrawRect(new Rect(x, y, width, height), new Color(0.12f, 0.12f, 0.12f, 0.92f));
         DrawRect(new Rect(x + width * 0.40f, y, width * 0.20f, height), new Color(0.2f, 0.7f, 0.28f, 0.95f));

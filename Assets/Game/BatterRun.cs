@@ -7,6 +7,7 @@ public class BatterRun : MonoBehaviour
     public float Speed = 6.4f;
 
     public bool Running { get; private set; }
+    public int CompletedRuns { get; private set; }
     public bool BatterSafe { get; private set; } = true;
     public Vector3 TargetStumps { get; private set; }
 
@@ -14,20 +15,25 @@ public class BatterRun : MonoBehaviour
     Vector3 nonStrikerHome;
     Vector3 batterGoal;
     Vector3 nonStrikerGoal;
+    Quaternion batterHomeRotation;
+    Quaternion nonStrikerHomeRotation;
 
     public void CaptureHomes()
     {
         if (Batter != null)
         {
             batterHome = Batter.position;
+            batterHomeRotation = Batter.rotation;
         }
 
         if (NonStriker != null)
         {
             nonStrikerHome = NonStriker.position;
+            nonStrikerHomeRotation = NonStriker.rotation;
         }
 
         BatterSafe = true;
+        CompletedRuns = 0;
         Running = false;
         TargetStumps = PitchDimensions.BowlerStumps;
     }
@@ -58,11 +64,15 @@ public class BatterRun : MonoBehaviour
         if (Batter != null)
         {
             Batter.position = batterHome;
+            Batter.rotation = batterHomeRotation;
+            PlayStance(Batter);
         }
 
         if (NonStriker != null)
         {
             NonStriker.position = nonStrikerHome;
+            NonStriker.rotation = nonStrikerHomeRotation;
+            PlayStance(NonStriker);
         }
     }
 
@@ -79,10 +89,12 @@ public class BatterRun : MonoBehaviour
             return;
         }
 
+        FaceRun(Batter, batterGoal, true);
         Batter.position = Vector3.MoveTowards(Batter.position, batterGoal, Speed * Time.deltaTime);
         bool nonStrikerHomeSafe = true;
         if (NonStriker != null)
         {
+            FaceRun(NonStriker, nonStrikerGoal, false);
             NonStriker.position = Vector3.MoveTowards(NonStriker.position, nonStrikerGoal, Speed * Time.deltaTime);
             nonStrikerHomeSafe = FlatGap(NonStriker.position, nonStrikerGoal) < 0.35f;
         }
@@ -90,9 +102,28 @@ public class BatterRun : MonoBehaviour
         if (FlatGap(Batter.position, batterGoal) < 0.35f && nonStrikerHomeSafe)
         {
             BatterSafe = true;
+            CompletedRuns++;
             Running = false;
+            PlayStance(Batter);
+            PlayStance(NonStriker);
             TargetStumps = PitchDimensions.BatterStumps;
         }
+    }
+
+    static void FaceRun(Transform actor, Vector3 goal, bool modelIsReversed)
+    {
+        Vector3 direction = goal - actor.position;
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.01f) return;
+        Quaternion facing = Quaternion.LookRotation(modelIsReversed ? -direction : direction);
+        actor.rotation = Quaternion.Slerp(actor.rotation, facing, 12f * Time.deltaTime);
+    }
+
+    static void PlayStance(Transform actor)
+    {
+        if (actor == null) return;
+        var animation = actor.GetComponentInChildren<CricketPlayerAnimationController>();
+        if (animation != null) animation.Play("stance", 0.2f);
     }
 
     static void PlayRun(Transform actor)

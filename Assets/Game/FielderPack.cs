@@ -96,7 +96,7 @@ public class FielderPack : MonoBehaviour
                 Status = chaser.RoleName + " chasing";
             }
 
-            if (chaser.TryCatch(Ball) || TryAnyCatch())
+            if (TryAnyCatch())
             {
                 return;
             }

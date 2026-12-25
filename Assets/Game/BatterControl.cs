@@ -10,6 +10,8 @@ public class BatterControl : MonoBehaviour
 
     public ShotKind SelectedShot { get; private set; } = ShotKind.Drive;
     public bool HumanControl { get; set; } = true;
+    public bool CanMove { get; set; } = true;
+    public bool LegacyShotPressed { get; private set; }
 
     public void ResetStance()
     {
@@ -45,7 +47,7 @@ public class BatterControl : MonoBehaviour
 
     void Update()
     {
-        if (!HumanControl || Batter == null)
+        if (!HumanControl || !CanMove || Batter == null)
         {
             return;
         }
@@ -71,6 +73,7 @@ public class BatterControl : MonoBehaviour
         bool click = mouse != null && mouse.leftButton.wasPressedThisFrame;
         bool south = pad != null && pad.buttonSouth.wasPressedThisFrame;
         ShotKind? shot = ReadShotRequest();
+        LegacyShotPressed = shot.HasValue;
         if (shot.HasValue)
         {
             SelectedShot = shot.Value;

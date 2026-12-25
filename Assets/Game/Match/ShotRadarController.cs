@@ -6,7 +6,7 @@ public class ShotRadarController : MonoBehaviour
     public ShotDirectionController Direction;
     public float SectorAngle = 28f;
     public float SectorOpacity = 0.5f;
-    public float SectorLength = 16f;
+    public float SectorLength = 9f;
     public float RotateSpeed = 10f;
 
     MeshFilter filter;
@@ -21,10 +21,10 @@ public class ShotRadarController : MonoBehaviour
         filter = gameObject.AddComponent<MeshFilter>();
         meshRenderer = gameObject.AddComponent<MeshRenderer>();
         filter.sharedMesh = mesh;
-        Shader shader = Shader.Find("Sprites/Default");
+        Shader shader = Resources.Load<Shader>("ShotRadar");
         if (shader == null)
         {
-            shader = Shader.Find("Universal Render Pipeline/Unlit");
+            shader = Shader.Find("Sprites/Default");
         }
 
         Material material = new Material(shader);
@@ -72,12 +72,17 @@ public class ShotRadarController : MonoBehaviour
         }
 
         shownYaw = Mathf.LerpAngle(shownYaw, Direction.YawDegrees, 1f - Mathf.Exp(-RotateSpeed * Time.deltaTime));
-        transform.position = new Vector3(Batter.position.x, 0.035f, Batter.position.z);
+        transform.position = new Vector3(Batter.position.x, 0.055f, Batter.position.z);
         transform.rotation = Quaternion.Euler(0f, shownYaw, 0f);
         Color color = IntentColor(Direction.Intent);
         color.a = SectorOpacity;
         meshRenderer.sharedMaterial.color = color;
-        RebuildMesh();
+    }
+
+    void OnDestroy()
+    {
+        if (meshRenderer != null) Destroy(meshRenderer.sharedMaterial);
+        if (mesh != null) Destroy(mesh);
     }
 
     void RebuildMesh()
@@ -90,12 +95,12 @@ public class ShotRadarController : MonoBehaviour
         int steps = 12;
         Vector3[] vertices = new Vector3[steps + 2];
         int[] triangles = new int[steps * 3];
-        vertices[0] = new Vector3(0f, 0f, 1.15f);
+        vertices[0] = Vector3.zero;
         float half = SectorAngle * 0.5f * Mathf.Deg2Rad;
         for (int i = 0; i <= steps; i++)
         {
             float t = Mathf.Lerp(-half, half, i / (float)steps);
-            vertices[i + 1] = new Vector3(Mathf.Sin(t) * SectorLength, 0f, Mathf.Cos(t) * SectorLength + 1.15f);
+            vertices[i + 1] = new Vector3(Mathf.Sin(t) * SectorLength, 0f, Mathf.Cos(t) * SectorLength);
         }
 
         for (int i = 0; i < steps; i++)

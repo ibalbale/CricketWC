@@ -6,7 +6,10 @@ public class BatSwing : MonoBehaviour
     public BoxCollider HitBox;
     public PlayerFigure Figure;
     public CricketPlayerAnimationController Animation;
-    public float SwingSeconds = 0.38f;
+    public float SwingSeconds = 0.65f;
+    public ShotDirection LastDirection { get; private set; } = ShotDirection.StraightDrive;
+    public ShotIntent LastIntent { get; private set; } = ShotIntent.Ground;
+    public Vector3 LastAim { get; private set; } = Vector3.back;
 
     public bool IsSwinging { get; private set; }
     public float LastSwingQuality { get; private set; }
@@ -43,6 +46,13 @@ public class BatSwing : MonoBehaviour
 
     public void TrySwing(float quality, float durationSeconds, ShotKind shot)
     {
+        ShotDirectionController aim = director != null ? director.ShotDirection : null;
+        TrySwing(quality, durationSeconds, shot, aim != null ? aim.Direction : ShotDirection.StraightDrive,
+            aim != null ? aim.Intent : ShotIntent.Ground, aim != null ? aim.WorldDirection : Vector3.back);
+    }
+
+    public void TrySwing(float quality, float durationSeconds, ShotKind shot, ShotDirection direction, ShotIntent intent, Vector3 aim)
+    {
         if (IsSwinging)
         {
             return;
@@ -51,6 +61,9 @@ public class BatSwing : MonoBehaviour
         IsSwinging = true;
         LastSwingQuality = quality;
         LastShot = shot;
+        LastDirection = direction;
+        LastIntent = intent;
+        LastAim = aim;
         swingStarted = Time.time;
         swingUntil = swingStarted + Mathf.Max(0.05f, durationSeconds);
         if (HitBox != null)
@@ -65,7 +78,7 @@ public class BatSwing : MonoBehaviour
 
         if (Animation != null)
         {
-            Animation.Play("shot", durationSeconds);
+            Animation.PlayShot(direction, intent, durationSeconds);
         }
     }
 
@@ -78,7 +91,7 @@ public class BatSwing : MonoBehaviour
 
         float duration = Mathf.Max(0.05f, swingUntil - swingStarted);
         float t = 1f - Mathf.Clamp01((swingUntil - Time.time) / duration);
-        if (BatVisual != null)
+        if (BatVisual != null && BatVisual.gameObject.activeInHierarchy)
         {
             BatVisual.localRotation = restRotation * SwingPose(LastShot, t);
         }

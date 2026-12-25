@@ -28,6 +28,7 @@ public class ScoreboardManager : MonoBehaviour
     readonly List<string> history = new List<string>();
     readonly List<BatterCard> order = new List<BatterCard>();
     int nextBatter = 2;
+    bool swapAfterReplacement;
     float bannerUntil;
 
     public void BeginInnings(IList<BatterCard> battingOrder)
@@ -48,6 +49,7 @@ public class ScoreboardManager : MonoBehaviour
         Striker = order.Count > 0 ? order[0] : NewCard("hk-01", "Elias Venn");
         NonStriker = order.Count > 1 ? order[1] : NewCard("hk-02", "Tomas Calder");
         nextBatter = 2;
+        swapAfterReplacement = false;
     }
 
     public void RecordBall(string symbol, int runs, bool legalBall, bool wicket, string dismissal)
@@ -97,7 +99,8 @@ public class ScoreboardManager : MonoBehaviour
 
         if (legalBall && Balls % 6 == 0)
         {
-            SwapStrike();
+            if (wicket) swapAfterReplacement = true;
+            else SwapStrike();
         }
     }
 
@@ -108,9 +111,14 @@ public class ScoreboardManager : MonoBehaviour
             return null;
         }
 
-        Striker = order[nextBatter];
-        nextBatter++;
-        return Striker;
+        BatterCard replacement = order[nextBatter++];
+        Striker = replacement;
+        if (swapAfterReplacement)
+        {
+            SwapStrike();
+            swapAfterReplacement = false;
+        }
+        return replacement;
     }
 
     public bool HasPartner()

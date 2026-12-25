@@ -163,20 +163,20 @@ public class GreyboxBootstrap : MonoBehaviour
         GameObject ballObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         ballObject.name = "Ball";
         ballObject.transform.position = PitchDimensions.BowlerRelease;
-        ballObject.transform.localScale = Vector3.one * 0.24f;
+        ballObject.transform.localScale = Vector3.one * (PitchDimensions.BallRadius * 2f);
         ballObject.GetComponent<Renderer>().sharedMaterial = ballMat;
         Rigidbody body = ballObject.AddComponent<Rigidbody>();
         body.mass = 0.16f;
         CricketBall ball = ballObject.AddComponent<CricketBall>();
         TrailRenderer trail = ballObject.AddComponent<TrailRenderer>();
-        trail.time = 0.85f;
-        trail.startWidth = 0.2f;
-        trail.endWidth = 0.05f;
+        trail.time = 0.28f;
+        trail.startWidth = 0.045f;
+        trail.endWidth = 0.01f;
         trail.material = MakeMaterial(new Color(1f, 0.92f, 0.15f), new Color(1.6f, 1.3f, 0.1f));
 
         GameObject shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         shadow.name = "BallShadow";
-        shadow.transform.localScale = new Vector3(0.36f, 0.012f, 0.36f);
+        shadow.transform.localScale = new Vector3(0.12f, 0.012f, 0.12f);
         shadow.GetComponent<Renderer>().sharedMaterial = shadowMat;
         DestroyNow(shadow.GetComponent<Collider>());
 

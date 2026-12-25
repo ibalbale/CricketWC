@@ -83,7 +83,36 @@ public class Phase4SelfTest : MonoBehaviour
             Assert(aim.WorldDirection.z < -0.9f, "straight aim");
             aim.SetDirection(ShotDirection.CoverDrive, ShotIntent.Ground, false);
             Assert(aim.WorldDirection.x > 0.4f, "cover aim");
-            Pass("rules directions boundary scoreboard model crease");
+            foreach (ShotDirection sector in Enum.GetValues(typeof(ShotDirection)))
+            {
+                Vector3 vector = ShotDirectionController.LocalVector(sector);
+                Assert(ShotDirectionController.Classify(vector.x, vector.z) == sector, "sector round trip " + sector);
+                foreach (ShotIntent intent in Enum.GetValues(typeof(ShotIntent)))
+                    Assert(!string.IsNullOrEmpty(V11BatterMotion.ClipFor(sector, intent)), "clip mapping " + sector);
+            }
+            var first = new BatterCard { Id = "a", Name = "First" };
+            var partner = new BatterCard { Id = "b", Name = "Partner" };
+            var third = new BatterCard { Id = "c", Name = "Replacement" };
+            board.BeginInnings(new[] { first, partner, third });
+            for (int i = 0; i < 5; i++) board.RecordBall("0", 0, true, false, "");
+            board.RecordBall("W", 0, true, true, "Bowled");
+            Assert(board.BringNextBatter() == third, "replacement identity");
+            Assert(first.Out && board.Striker == partner && board.NonStriker == third, "sixth-ball wicket preserves partner");
+            if (Resources.Load<GameObject>(V11BatterMotion.ResourcePath) != null)
+            {
+                var names = new System.Collections.Generic.HashSet<string>();
+                foreach (AnimationClip clip in Resources.LoadAll<AnimationClip>(V11BatterMotion.ResourcePath))
+                {
+                    string name = clip.name;
+                    int separator = name.LastIndexOf('|');
+                    names.Add(separator >= 0 ? name.Substring(separator + 1) : name);
+                }
+                Assert(names.Contains("Batting_Ready_V11"), "approved ready clip");
+                foreach (ShotDirection sector in Enum.GetValues(typeof(ShotDirection)))
+                    foreach (ShotIntent intent in Enum.GetValues(typeof(ShotIntent)))
+                        Assert(names.Contains(V11BatterMotion.ClipFor(sector, intent)), "mapped clip exists " + sector);
+            }
+            Pass("rules directions boundary scoreboard model crease V11 mapping wicket-over-end");
         }
         catch (Exception ex)
         {

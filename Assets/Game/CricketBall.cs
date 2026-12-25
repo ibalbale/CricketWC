@@ -41,6 +41,7 @@ public class CricketBall : MonoBehaviour
         Body.linearVelocity = Vector3.zero;
         Body.angularVelocity = Vector3.zero;
         Physics.SyncTransforms();
+        if (trail == null) trail = GetComponent<TrailRenderer>();
         if (trail != null)
         {
             trail.Clear();
@@ -80,6 +81,7 @@ public class CricketBall : MonoBehaviour
     {
         IsHeld = false;
         ThrownByFielder = true;
+        HasBounced = false;
         transform.SetParent(null, true);
         Body.isKinematic = false;
         Body.linearVelocity = velocity;
@@ -96,14 +98,16 @@ public class CricketBall : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (IsHeld || Body == null || Body.isKinematic || !HasBouncedAfterHit)
+        if (IsHeld || Body == null || Body.isKinematic || !HasBouncedAfterHit || ThrownByFielder || transform.position.y > PitchDimensions.BallRadius + 0.12f)
         {
             return;
         }
 
         Vector3 velocity = Body.linearVelocity;
-        velocity.x *= 0.978f;
-        velocity.z *= 0.978f;
+        Vector3 flat = new Vector3(velocity.x, 0f, velocity.z);
+        flat = Vector3.MoveTowards(flat, Vector3.zero, 2.2f * Time.fixedDeltaTime);
+        velocity.x = flat.x;
+        velocity.z = flat.z;
         Body.linearVelocity = velocity;
     }
 

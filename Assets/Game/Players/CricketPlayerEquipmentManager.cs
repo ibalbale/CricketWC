@@ -22,11 +22,12 @@ public class CricketPlayerEquipmentManager : MonoBehaviour
         SetMesh("Equipment_Helmet", batter || (keeper && keeperHelmet));
         SetMesh("Equipment_Gloves", batter);
         SetMesh("Equipment_Pads", batter || keeper);
-        SetMesh("Equipment_Bat", false);
+        bool bakedBat = batter && GetComponent<V11BatterMotion>() != null;
+        SetMesh("Equipment_Bat", bakedBat);
         SetMesh("Equipment_Helmet_Mobile", batter || (keeper && keeperHelmet));
         SetMesh("Equipment_Gloves_Mobile", batter);
         SetMesh("Equipment_Pads_Mobile", batter || keeper);
-        SetMesh("Equipment_Bat_Mobile", false);
+        SetMesh("Equipment_Bat_Mobile", bakedBat);
         EnsureKeeperGear(keeper);
     }
 

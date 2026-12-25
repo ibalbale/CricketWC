@@ -6,6 +6,7 @@ public class CricketPlayerAnimationController : MonoBehaviour
     public string State { get; private set; } = "stance";
 
     Animator animator;
+    V11BatterMotion baked;
     Transform hips;
     Transform spine;
     Transform rightArm;
@@ -25,6 +26,8 @@ public class CricketPlayerAnimationController : MonoBehaviour
 
     void Awake()
     {
+        baked = GetComponent<V11BatterMotion>();
+        if (baked != null && baked.Ready) return;
         animator = GetComponent<Animator>();
         HoldBindPose();
         CacheBones();
@@ -35,15 +38,22 @@ public class CricketPlayerAnimationController : MonoBehaviour
     {
         State = state;
         actionUntil = Time.time + duration;
+        if (baked != null && baked.Ready) baked.Play(state, duration);
     }
 
     public void PlayShot(ShotDirection direction, ShotIntent intent, float duration = 0.45f)
     {
-        Play("shot", duration);
+        if (baked != null && baked.Ready)
+        {
+            State = "shot";
+            baked.PlayShot(direction, intent, duration);
+        }
+        else Play("shot", duration);
     }
 
     void LateUpdate()
     {
+        if (baked != null && baked.Ready) return;
         HoldBindPose();
         CacheBones();
         CacheRestPose();

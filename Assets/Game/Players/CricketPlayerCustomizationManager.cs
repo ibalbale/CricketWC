@@ -17,6 +17,13 @@ public class CricketPlayerCustomizationManager : MonoBehaviour
         Helmet = primary;
         JerseyName = jerseyName;
         JerseyNumber = number;
+        // Preserve the exact approved V11 materials and glove colors; the
+        // original recoloring path paints every material slot the same color.
+        if (GetComponent<V11BatterMotion>() != null)
+        {
+            WriteNameplate();
+            return;
+        }
         Texture2D kit = PaintKit(Primary, Secondary, JerseyName, JerseyNumber);
         Texture2D skinMap = PaintSkin(Skin);
         ApplyMap("Player_Uniform", kit, Primary);

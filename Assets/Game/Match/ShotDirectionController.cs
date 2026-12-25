@@ -108,13 +108,10 @@ public class ShotDirectionController : MonoBehaviour
         }
 
         HasAim = true;
-        if (LeftHanded)
-        {
-            x = -x;
-        }
-
+        // Arrow input is a world direction. Handedness only changes the
+        // anatomical shot classification, never where the aiming sector points.
         ApplyDirection(x, z);
-        Direction = Classify(x, z);
+        Direction = Classify(LeftHanded ? -x : x, z);
     }
 
     public void SetDirection(ShotDirection direction, ShotIntent intent, bool leftHanded)
@@ -185,17 +182,17 @@ public class ShotDirectionController : MonoBehaviour
             case ShotDirection.CoverDrive:
                 return new Vector3(0.7f, 0f, -0.7f);
             case ShotDirection.ExtraCoverDrive:
-                return new Vector3(1f, 0f, -0.25f);
+                return new Vector3(1f, 0f, 0f);
             case ShotDirection.SquareCut:
-                return new Vector3(1f, 0f, 0.15f);
+                return new Vector3(1f, 0f, 1f);
             case ShotDirection.LateCut:
-                return new Vector3(0.55f, 0f, 0.85f);
+                return new Vector3(0f, 0f, 1f);
             case ShotDirection.LegGlance:
-                return new Vector3(-0.7f, 0f, 0.35f);
+                return new Vector3(-1f, 0f, 1f);
             case ShotDirection.PullShot:
-                return new Vector3(-1f, 0f, -0.15f);
+                return new Vector3(-1f, 0f, 0f);
             case ShotDirection.OnDrive:
-                return new Vector3(-0.55f, 0f, -0.85f);
+                return new Vector3(-1f, 0f, -1f);
             default:
                 return new Vector3(0f, 0f, -1f);
         }

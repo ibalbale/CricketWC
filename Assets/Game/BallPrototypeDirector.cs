@@ -55,6 +55,7 @@ public class BallPrototypeDirector : MonoBehaviour
     float hitTime;
     bool swingConsumed;
     bool aiSwung;
+    bool enteringBatter;
 
     void Start()
     {
@@ -90,7 +91,7 @@ public class BallPrototypeDirector : MonoBehaviour
 
     void Update()
     {
-        if (WasRolePressed() && WaitingForNextBall)
+        if (WasRolePressed() && WaitingForNextBall && !PresentationBusy && !enteringBatter && !InningsOver)
         {
             SetRole(Role == PlayRole.Batting ? PlayRole.Bowling : PlayRole.Batting);
             return;
@@ -103,27 +104,35 @@ public class BallPrototypeDirector : MonoBehaviour
             return;
         }
 
-        if (InningsOver)
-        {
-            return;
-        }
+        if (BatterControl != null)
+            BatterControl.CanMove = !PresentationBusy && !BallInPlay && !enteringBatter && (WaitingForNextBall || DeliveryLive);
 
         if (PresentationBusy)
         {
-            if (WasPlayPressed() || WasSkipPressed())
-            {
+            // A wicket exit must reach the pavilion before the replacement
+            // actor is introduced, even when skipping the camera replay.
+            if ((WasPlayPressed() || WasSkipPressed() || Time.time >= presentationUntil)
+                && (Walk == null || !Walk.Busy))
                 EndPresentation();
-            }
-            else if (Time.time >= presentationUntil)
-            {
-                EndPresentation();
-            }
 
+            return;
+        }
+
+        if (InningsOver) return;
+
+        if (enteringBatter)
+        {
+            if (Walk != null && Walk.Busy) return;
+            enteringBatter = false;
+            StatusText = "New batter ready — Space to bowl";
+            HelpText = HelpForIdle();
+            if (Radar != null && Role == PlayRole.Batting) Radar.Show();
             return;
         }
 
         if (WaitingForNextBall)
         {
+            if (Radar != null && Role == PlayRole.Batting) Radar.Show();
             if (WasPlayPressed())
             {
                 BowlNext();
@@ -143,7 +152,7 @@ public class BallPrototypeDirector : MonoBehaviour
             return;
         }
 
-        Timing01 = ComputeTiming(Ball.transform.position.z);
+        Timing01 = ComputeTiming();
         TryPlayShot();
         TryAiShot();
 
@@ -170,6 +179,9 @@ public class BallPrototypeDirector : MonoBehaviour
 
     public void BowlNext()
     {
+        if (PresentationBusy || enteringBatter || (Walk != null && Walk.Busy) || InningsOver) return;
+        RefreshIdentity(BatterActor, Scoreboard != null ? Scoreboard.Striker : null);
+        RefreshIdentity(Runners != null ? Runners.NonStriker : null, Scoreboard != null ? Scoreboard.NonStriker : null);
         LastOutcome = "";
         WaitingForNextBall = false;
         DeliveryLive = true;
@@ -180,7 +192,7 @@ public class BallPrototypeDirector : MonoBehaviour
         deliveryStart = Time.time;
         StatusText = "Ball on its way";
         HelpText = Role == PlayRole.Batting
-            ? "Move with A/D. 1 defend, 2 drive, 3 pull, 4 cut. Space plays the selected shot."
+            ? "A/D moves. Arrows aim. Ctrl + arrows defend; Shift + arrows loft; Space swings in the green timing zone."
             : "Watch the delivery. The batter will try to play it.";
 
         if (Wicket != null)
@@ -207,7 +219,7 @@ public class BallPrototypeDirector : MonoBehaviour
 
         if (Radar != null)
         {
-            Radar.Show();
+            if (Role == PlayRole.Batting) Radar.Show(); else Radar.Hide();
         }
 
         if (Replay != null)
@@ -276,15 +288,16 @@ public class BallPrototypeDirector : MonoBehaviour
         float align = 1f;
         if (BatterControl != null && BatterControl.Batter != null)
         {
-            align = 1f - Mathf.Clamp01(Mathf.Abs(ball.transform.position.x - BatterControl.Batter.position.x) / 1.1f);
+            align = 1f - Mathf.Clamp01(Mathf.Abs(ball.transform.position.x - (BatterControl.Batter.position.x + 0.45f)) / 1.1f);
         }
 
         float contact = Mathf.Clamp01(quality * Mathf.Lerp(0.45f, 1f, align));
         Vector3 velocity = ShotVelocity(shot, contact);
         if (Batting != null && ShotDirection != null)
         {
-            shot = ShotDirectionController.ToLegacy(ShotDirection.Direction, ShotDirection.Intent);
-            velocity = Batting.ResolveVelocity(contact, Ball.Body != null ? Ball.Body.linearVelocity.magnitude : 20f, LastBowlLineX, 4f, ball.transform.position.x);
+            shot = Bat.LastShot;
+            velocity = Batting.ResolveVelocity(contact, Ball.Body != null ? Ball.Body.linearVelocity.magnitude : 20f,
+                LastBowlLineX, ball.transform.position.z, ball.transform.position.x, Bat.LastAim, Bat.LastIntent);
         }
 
         ball.Strike(velocity);
@@ -373,11 +386,22 @@ public class BallPrototypeDirector : MonoBehaviour
 
         swingConsumed = true;
         float quality = 1f - Mathf.Abs(Timing01 - 0.5f) * 2f;
-        Bat.TrySwing(Mathf.Clamp01(quality), Bat.SwingSeconds, BatterControl.SelectedShot);
-        if (Bat.Animation != null && ShotDirection != null)
+        if (ShotDirection != null)
         {
-            Bat.Animation.PlayShot(ShotDirection.Direction, ShotDirection.Intent, Bat.SwingSeconds);
+            ShotDirection.ReadInput();
+            if (BatterControl.LegacyShotPressed)
+            {
+                ShotKind requested = BatterControl.SelectedShot;
+                ShotDirection.SetDirection(requested == ShotKind.Cut ? global::ShotDirection.SquareCut :
+                    requested == ShotKind.Pull ? global::ShotDirection.PullShot : global::ShotDirection.StraightDrive,
+                    requested == ShotKind.Defend ? ShotIntent.Defensive : ShotDirection.Intent, ShotDirection.LeftHanded);
+            }
+            ShotKind selected = ShotDirectionController.ToLegacy(ShotDirection.Direction, ShotDirection.Intent);
+            BatterControl.SelectShot(selected);
+            Bat.TrySwing(Mathf.Clamp01(quality), Bat.SwingSeconds, selected, ShotDirection.Direction,
+                ShotDirection.Intent, ShotDirection.WorldDirection);
         }
+        else Bat.TrySwing(Mathf.Clamp01(quality), Bat.SwingSeconds, BatterControl.SelectedShot);
 
         StatusText = quality > 0.82f ? "Perfect swing" : quality > 0.45f ? "Playable swing" : "Early or late swing";
     }
@@ -389,7 +413,7 @@ public class BallPrototypeDirector : MonoBehaviour
             return;
         }
 
-        if (Ball.transform.position.z < PitchDimensions.BatterCrease.z - 1.15f)
+        if (Timing01 < 0.46f)
         {
             return;
         }
@@ -397,7 +421,11 @@ public class BallPrototypeDirector : MonoBehaviour
         aiSwung = true;
         float quality = 0.62f;
         ShotKind shot = Ball.transform.position.x > 0.18f ? ShotKind.Cut : Ball.transform.position.x < -0.18f ? ShotKind.Pull : ShotKind.Drive;
-        Bat.TrySwing(quality, 0.26f, shot);
+        global::ShotDirection aiDirection = shot == ShotKind.Cut ? global::ShotDirection.SquareCut :
+            shot == ShotKind.Pull ? global::ShotDirection.PullShot : global::ShotDirection.StraightDrive;
+        if (ShotDirection != null) ShotDirection.SetDirection(aiDirection, ShotIntent.Ground, ShotDirection.LeftHanded);
+        Vector3 aim = ShotDirection != null ? ShotDirection.WorldDirection : Vector3.back;
+        Bat.TrySwing(quality, Bat.SwingSeconds, shot, aiDirection, ShotIntent.Ground, aim);
     }
 
     void TickFielding()
@@ -464,13 +492,11 @@ public class BallPrototypeDirector : MonoBehaviour
         WaitingForNextBall = true;
         LastOutcome = outcome;
         pendingOutcome = outcome;
+        if (Radar != null) Radar.Hide();
         if (Runners != null)
         {
-            bool wicket = outcome == "Caught" || outcome == "Bowled" || outcome == "Run out";
-            if (wicket)
-            {
-                Runners.CancelRun();
-            }
+            // Stop further movement once the score has been determined.
+            Runners.CancelRun();
         }
 
         if (Replay != null)
@@ -502,7 +528,7 @@ public class BallPrototypeDirector : MonoBehaviour
 
     void ApplyScore(string outcome)
     {
-        BallsBowled++;
+        if (outcome != "No ball") BallsBowled++;
         int scored = 0;
         bool wicket = outcome == "Caught" || outcome == "Bowled" || outcome == "Run out";
         if (outcome == "FOUR")
@@ -519,7 +545,7 @@ public class BallPrototypeDirector : MonoBehaviour
         }
         else if (!wicket && (outcome.Contains("Timed") || outcome.Contains("Middled") || outcome.Contains("Edged") || outcome == "Returned" || outcome == "Runs"))
         {
-            scored = 1;
+            scored = Runners != null ? Runners.CompletedRuns : 0;
         }
 
         Runs += scored;
@@ -618,8 +644,10 @@ public class BallPrototypeDirector : MonoBehaviour
             if (next != null && BatterActor != null)
             {
                 BatterActor.gameObject.SetActive(true);
+                RefreshIdentity(BatterActor, next);
                 if (Walk != null)
                 {
+                    enteringBatter = true;
                     Walk.WalkIn(BatterActor, PitchDimensions.BatterCrease + new Vector3(-0.7f, 0f, 0.05f));
                 }
 
@@ -628,10 +656,28 @@ public class BallPrototypeDirector : MonoBehaviour
             }
         }
 
-        if (Radar != null)
-        {
+        if (Radar != null && !enteringBatter && !InningsOver && Role == PlayRole.Batting)
             Radar.Show();
+    }
+
+    void RefreshIdentity(Transform actor, BatterCard card)
+    {
+        if (actor == null || card == null) return;
+        CricketPlayerController player = actor.GetComponentInChildren<CricketPlayerController>(true);
+        if (player == null || player.Attributes == null || player.Attributes.PlayerId == card.Id) return;
+        var team = PlayerCatalog.LoadTeam("harbor-kings");
+        int index = team.FindIndex(p => p.id == card.Id);
+        if (index < 0) return;
+        CatalogPlayer record = team[index];
+        player.Attributes.Apply(record, index + 1);
+        if (player.Customization != null)
+        {
+            var custom = player.Customization;
+            Color skin = record.appearance != null ? PlayerCatalog.SkinColor(record.appearance.skinTone) : custom.Skin;
+            custom.Apply(custom.Primary, custom.Secondary, skin, record.familyName.ToUpperInvariant(), index + 1);
         }
+        if (actor == BatterActor && ShotDirection != null)
+            ShotDirection.LeftHanded = player.GetComponent<V11BatterMotion>() == null && player.Attributes.LeftHanded;
     }
 
     string BatterLine()
@@ -652,6 +698,9 @@ public class BallPrototypeDirector : MonoBehaviour
         BallsBowled = 0;
         InningsOver = false;
         PresentationBusy = false;
+        enteringBatter = false;
+        if (Walk != null && BatterActor != null)
+            Walk.SnapToCrease(BatterActor, PitchDimensions.BatterCrease + new Vector3(-0.7f, 0f, 0.05f));
         if (Scoreboard != null)
         {
             Scoreboard.BeginInnings(BuildOrder());
@@ -807,11 +856,17 @@ public class BallPrototypeDirector : MonoBehaviour
         }
     }
 
-    static float ComputeTiming(float ballZ)
+    float ComputeTiming()
     {
-        float start = -2f;
-        float end = PitchDimensions.BatterCrease.z + 0.35f;
-        return Mathf.InverseLerp(start, end, ballZ);
+        // The baked shot's contact key is about 45–48% through its duration.
+        // Predict arrival at the contact gate rather than using a fixed
+        // pitch-distance midpoint, which was too early for fast deliveries.
+        if (Ball == null || Ball.Body == null || Bat == null) return 0f;
+        float speed = Mathf.Max(1f, Ball.Body.linearVelocity.z);
+        float contactZ = PitchDimensions.BatterCrease.z + 0.35f;
+        float untilContact = (contactZ - Ball.transform.position.z) / speed;
+        float lead = Bat.SwingSeconds * 0.46f;
+        return Mathf.Clamp01(0.5f + (lead - untilContact) / 0.54f);
     }
 
     static bool WasPlayPressed()

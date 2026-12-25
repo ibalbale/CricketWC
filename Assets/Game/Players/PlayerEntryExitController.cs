@@ -10,6 +10,7 @@ public class PlayerEntryExitController : MonoBehaviour
     Vector3 goal;
     bool moving;
     bool leaving;
+    float reactionUntil;
 
     public bool Busy => moving;
     public bool Arrived => !moving;
@@ -45,7 +46,7 @@ public class PlayerEntryExitController : MonoBehaviour
         goal = new Vector3(Pavilion.x, 0f, Pavilion.z);
         moving = true;
         leaving = true;
-        Face(goal);
+        reactionUntil = Time.time + 1.2f;
         if (Animation != null)
         {
             Animation.Play("disappointed", 1.2f);
@@ -78,6 +79,7 @@ public class PlayerEntryExitController : MonoBehaviour
             return;
         }
 
+        if (leaving && Time.time < reactionUntil) return;
         Vector3 next = Vector3.MoveTowards(Actor.position, goal, Speed * Time.deltaTime);
         next.y = 0f;
         Actor.position = next;
@@ -111,7 +113,7 @@ public class PlayerEntryExitController : MonoBehaviour
         look.y = 0f;
         if (look.sqrMagnitude > 0.01f)
         {
-            Actor.rotation = Quaternion.Slerp(Actor.rotation, Quaternion.LookRotation(look), 8f * Time.deltaTime);
+            Actor.rotation = Quaternion.Slerp(Actor.rotation, Quaternion.LookRotation(-look), 8f * Time.deltaTime);
         }
     }
 }

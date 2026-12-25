@@ -4,7 +4,10 @@ public static class CricketPlayerFactory
 {
     public static GameObject Spawn(string name, Vector3 position, CricketRole role, CatalogPlayer player, int number, Color primary, Color secondary, Transform bat)
     {
-        GameObject prefab = Resources.Load<GameObject>("CricketPlayer");
+        bool leftHanded = player != null && player.battingHand == "left";
+        GameObject approved = role == CricketRole.Batter && !leftHanded
+            ? Resources.Load<GameObject>(V11BatterMotion.ResourcePath) : null;
+        GameObject prefab = approved != null ? approved : Resources.Load<GameObject>("CricketPlayer");
         GameObject instance;
         if (prefab != null)
         {
@@ -47,6 +50,18 @@ public static class CricketPlayerFactory
             controller = instance.AddComponent<CricketPlayerController>();
         }
 
+        if (approved != null)
+        {
+            V11BatterMotion motion = instance.AddComponent<V11BatterMotion>();
+            if (!motion.Initialize(Resources.LoadAll<AnimationClip>(V11BatterMotion.ResourcePath)))
+            {
+                Debug.LogError("V11 FBX is missing its expected animations or rig; using the legacy model.");
+                Object.Destroy(instance);
+                return SpawnLegacy(name, position, role, player, number, primary, secondary, bat);
+            }
+            if (bat != null) bat.gameObject.SetActive(false);
+        }
+
         controller.Configure(role, player, number, primary, secondary);
         KeepMeshesVisible(instance);
         if (instance.GetComponent<CricketPlayerGrounding>() == null)
@@ -54,7 +69,7 @@ public static class CricketPlayerFactory
             instance.AddComponent<CricketPlayerGrounding>();
         }
 
-        if (role == CricketRole.Batter && bat != null)
+        if (approved == null && role == CricketRole.Batter && bat != null)
         {
             BatGripController grip = instance.GetComponent<BatGripController>();
             if (grip == null)
@@ -76,6 +91,15 @@ public static class CricketPlayerFactory
         }
 
         return instance;
+    }
+
+    // Do not reselect the malformed V11 asset during fallback.
+    static GameObject SpawnLegacy(string name, Vector3 position, CricketRole role, CatalogPlayer player, int number, Color primary, Color secondary, Transform bat)
+    {
+        GameObject fallback = new GameObject(name);
+        fallback.transform.position = position;
+        PlayerFigure.Attach(fallback.transform, primary, primary, new Color(0.72f, 0.52f, 0.38f), primary, role == CricketRole.Batter, role == CricketRole.Batter);
+        return fallback;
     }
 
     public static void KeepMeshesVisible(GameObject instance)
