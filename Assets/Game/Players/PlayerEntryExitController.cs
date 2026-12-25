@@ -11,6 +11,9 @@ public class PlayerEntryExitController : MonoBehaviour
     bool moving;
     bool leaving;
     float reactionUntil;
+    bool walkPlaying;
+    public bool Leaving => moving && leaving;
+    public bool Reacting => Leaving && Time.time < reactionUntil;
 
     public bool Busy => moving;
     public bool Arrived => !moving;
@@ -28,11 +31,11 @@ public class PlayerEntryExitController : MonoBehaviour
         goal = new Vector3(crease.x, 0f, crease.z);
         moving = true;
         leaving = false;
-        Face(goal);
-        if (Animation != null)
-        {
-            Animation.Play("walk", 8f);
-        }
+        Face(goal, true);
+        // The actor is recycled after reaching the pavilion; a fresh entry
+        // must not resume the previous walk cycle or inherit its pose.
+        if (Animation != null) Animation.Play("stance", 0.1f);
+        BeginWalk();
     }
 
     public void WalkOff(Transform actor)
@@ -46,6 +49,7 @@ public class PlayerEntryExitController : MonoBehaviour
         goal = new Vector3(Pavilion.x, 0f, Pavilion.z);
         moving = true;
         leaving = true;
+        walkPlaying = false;
         reactionUntil = Time.time + 1.2f;
         if (Animation != null)
         {
@@ -58,6 +62,7 @@ public class PlayerEntryExitController : MonoBehaviour
         Actor = actor;
         moving = false;
         leaving = false;
+        walkPlaying = false;
         if (Actor == null)
         {
             return;
@@ -80,24 +85,23 @@ public class PlayerEntryExitController : MonoBehaviour
         }
 
         if (leaving && Time.time < reactionUntil) return;
+        if (!walkPlaying) BeginWalk();
+        Face(goal);
         Vector3 next = Vector3.MoveTowards(Actor.position, goal, Speed * Time.deltaTime);
         next.y = 0f;
         Actor.position = next;
-        Face(goal);
-        if (Animation != null)
-        {
-            Animation.Play("walk", 0.3f);
-        }
 
         if (Vector3.Distance(Actor.position, goal) < 0.2f)
         {
             moving = false;
+            walkPlaying = false;
             if (leaving)
             {
                 Actor.gameObject.SetActive(false);
             }
             else
             {
+                Actor.position = goal;
                 Actor.rotation = Quaternion.identity;
                 if (Animation != null)
                 {
@@ -107,13 +111,19 @@ public class PlayerEntryExitController : MonoBehaviour
         }
     }
 
-    void Face(Vector3 target)
+    void BeginWalk()
+    {
+        walkPlaying = true;
+        if (Animation != null) Animation.Play("walk", 1.3f);
+    }
+
+    void Face(Vector3 target, bool snap = false)
     {
         Vector3 look = target - Actor.position;
         look.y = 0f;
         if (look.sqrMagnitude > 0.01f)
         {
-            Actor.rotation = Quaternion.Slerp(Actor.rotation, Quaternion.LookRotation(-look), 8f * Time.deltaTime);
+            Actor.rotation = snap ? Quaternion.LookRotation(-look) : Quaternion.Slerp(Actor.rotation, Quaternion.LookRotation(-look), 1f - Mathf.Exp(-8f * Time.deltaTime));
         }
     }
 }

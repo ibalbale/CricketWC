@@ -211,6 +211,12 @@ public class CricketPlayerCustomizationManager : MonoBehaviour
             plate = go.transform;
         }
 
+        if (GetComponent<V11BatterMotion>() != null)
+        {
+            // TextMesh's visible front is local -Z. The jersey label lives
+            // at the model back (-Z), so a 180-degree rotation mirrored it.
+            plate.localRotation = Quaternion.identity;
+        }
         TextMesh label = plate.GetComponent<TextMesh>();
         if (label != null)
         {

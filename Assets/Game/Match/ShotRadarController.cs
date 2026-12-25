@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(400)]
 public class ShotRadarController : MonoBehaviour
 {
     public Transform Batter;
@@ -71,7 +72,7 @@ public class ShotRadarController : MonoBehaviour
             return;
         }
 
-        shownYaw = Mathf.LerpAngle(shownYaw, Direction.YawDegrees, 1f - Mathf.Exp(-RotateSpeed * Time.deltaTime));
+        shownYaw = Mathf.MoveTowardsAngle(shownYaw, Direction.YawDegrees, 540f * Time.deltaTime);
         transform.position = new Vector3(Batter.position.x, 0.055f, Batter.position.z);
         transform.rotation = Quaternion.Euler(0f, shownYaw, 0f);
         Color color = IntentColor(Direction.Intent);

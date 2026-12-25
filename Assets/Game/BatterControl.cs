@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[DefaultExecutionOrder(-90)]
 public class BatterControl : MonoBehaviour
 {
     public Transform Batter;
@@ -12,6 +13,11 @@ public class BatterControl : MonoBehaviour
     public bool HumanControl { get; set; } = true;
     public bool CanMove { get; set; } = true;
     public bool LegacyShotPressed { get; private set; }
+    public float DefaultX = -0.7f;
+    public float ScreenRightSign = -1f;
+    float stanceX = -0.7f;
+    public float StanceX => stanceX;
+    public BallPrototypeDirector Director;
 
     public void ResetStance()
     {
@@ -20,11 +26,17 @@ public class BatterControl : MonoBehaviour
             return;
         }
 
-        Vector3 crease = PitchDimensions.BatterCrease + new Vector3(-0.7f, 0f, 0.05f);
+        Vector3 crease = PitchDimensions.BatterCrease + new Vector3(stanceX, 0f, 0.05f);
         crease.y = 0f;
         Batter.position = crease;
         Batter.rotation = Quaternion.identity;
         SelectedShot = ShotKind.Drive;
+    }
+
+    public void ResetChosenPosition()
+    {
+        stanceX = Mathf.Clamp(DefaultX, MinX, MaxX);
+        ResetStance();
     }
 
     public void Nudge(float deltaX)
@@ -35,7 +47,8 @@ public class BatterControl : MonoBehaviour
         }
 
         Vector3 position = Batter.position;
-        position.x = Mathf.Clamp(position.x + deltaX, MinX, MaxX);
+        stanceX = Mathf.Clamp(stanceX + deltaX, MinX, MaxX);
+        position.x = stanceX;
         position.y = 0f;
         Batter.position = position;
     }
@@ -47,7 +60,7 @@ public class BatterControl : MonoBehaviour
 
     void Update()
     {
-        if (!HumanControl || !CanMove || Batter == null)
+        if (!HumanControl || !(Director != null ? Director.CanMoveBatter : CanMove) || Batter == null)
         {
             return;
         }
@@ -55,7 +68,7 @@ public class BatterControl : MonoBehaviour
         float axis = ReadMoveAxis();
         if (Mathf.Abs(axis) > 0.01f)
         {
-            Nudge(axis * Speed * Time.deltaTime);
+            Nudge(axis * ScreenRightSign * Speed * Time.deltaTime);
         }
     }
 
@@ -89,12 +102,14 @@ public class BatterControl : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
-            if (keyboard.aKey.isPressed)
+            if (keyboard.aKey.isPressed || keyboard.jKey.isPressed ||
+                (ShotDirectionController.MovementModifier(keyboard) && keyboard.leftArrowKey.isPressed))
             {
                 axis -= 1f;
             }
 
-            if (keyboard.dKey.isPressed)
+            if (keyboard.dKey.isPressed || keyboard.lKey.isPressed ||
+                (ShotDirectionController.MovementModifier(keyboard) && keyboard.rightArrowKey.isPressed))
             {
                 axis += 1f;
             }
@@ -114,22 +129,22 @@ public class BatterControl : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
-            if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame)
+            if (keyboard.digit1Key.wasPressedThisFrame)
             {
                 return ShotKind.Defend;
             }
 
-            if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame)
+            if (keyboard.digit2Key.wasPressedThisFrame)
             {
                 return ShotKind.Drive;
             }
 
-            if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame)
+            if (keyboard.digit3Key.wasPressedThisFrame)
             {
                 return ShotKind.Pull;
             }
 
-            if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame)
+            if (keyboard.digit4Key.wasPressedThisFrame)
             {
                 return ShotKind.Cut;
             }

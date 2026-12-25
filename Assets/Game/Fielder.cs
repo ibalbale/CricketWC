@@ -11,6 +11,7 @@ public class Fielder : MonoBehaviour
     public bool DidDive { get; private set; }
 
     CricketBall heldBall;
+    CricketPlayerAnimationController animation;
     float diveUntil;
 
     public void ResetHome()
@@ -21,11 +22,13 @@ public class Fielder : MonoBehaviour
         diveUntil = 0f;
         transform.position = Ground(Home);
         transform.rotation = Quaternion.identity;
+        PlayMotion("idle", 0.2f);
     }
 
     public void DiveToward(Vector3 target)
     {
         DidDive = true;
+        PlayMotion("dive", 0.5f);
         diveUntil = Time.time + 0.5f;
         if (Figure != null)
         {
@@ -41,10 +44,8 @@ public class Fielder : MonoBehaviour
         Vector3 flat = Ground(target);
         float speed = Time.time < diveUntil ? Speed * 1.25f : Speed;
         transform.position = Vector3.MoveTowards(Ground(transform.position), flat, speed * Step());
-        if (Figure != null)
-        {
-            Figure.SetMoving(true);
-        }
+        if (Figure != null) Figure.SetMoving(true);
+        if (Time.time >= diveUntil) PlayMotion("run", 0.3f);
 
         Vector3 look = flat - transform.position;
         look.y = 0f;
@@ -76,6 +77,7 @@ public class Fielder : MonoBehaviour
         heldBall = ball;
         HasBall = true;
         ball.Hold(transform);
+        PlayMotion("catch", 0.65f);
         return true;
     }
 
@@ -99,6 +101,7 @@ public class Fielder : MonoBehaviour
         heldBall = ball;
         HasBall = true;
         ball.Hold(transform);
+        PlayMotion("pickup", 0.45f);
         return true;
     }
 
@@ -113,6 +116,7 @@ public class Fielder : MonoBehaviour
         Vector3 to = target + Vector3.up * 0.35f;
         Vector3 throwVelocity = (to - from).normalized * 18f;
         throwVelocity.y = 1.6f;
+        PlayMotion("throw", 0.5f);
         heldBall.ReleaseThrow(throwVelocity);
         HasBall = false;
         heldBall = null;
@@ -133,6 +137,12 @@ public class Fielder : MonoBehaviour
         }
 
         return ThrowAt(target);
+    }
+
+    void PlayMotion(string state, float duration)
+    {
+        if (animation == null) animation = GetComponentInChildren<CricketPlayerAnimationController>();
+        if (animation != null && animation.State != state) animation.Play(state, duration);
     }
 
     float FlatDistance(Vector3 target)

@@ -43,6 +43,8 @@ public class Phase1LoftTest : MonoBehaviour
         Debug.Log("PHASE1_LOFT_START");
         if (Director != null)
         {
+            if (Director.ShotDirection != null)
+                Director.ShotDirection.SetDirection(ShotDirection.StraightDrive, ShotIntent.Lofted, false);
             Director.BowlNext();
         }
     }
@@ -85,7 +87,9 @@ public class Phase1LoftTest : MonoBehaviour
 
             SampleCamera(position);
 
-            if (!landed && ball.BounceCount > bounceAtHit && position.y < 0.35f)
+            // A legal airborne boundary ends the delivery and freezes the ball.
+            // The distance to the rope is a lower bound on the lofted carry.
+            if (!landed && ((ball.BounceCount > bounceAtHit && position.y < 0.35f) || Director.LastOutcome == "SIX"))
             {
                 landed = true;
                 landTime = Time.time;
@@ -113,7 +117,7 @@ public class Phase1LoftTest : MonoBehaviour
             return;
         }
 
-        if (Director.Ball.transform.position.z < PitchDimensions.BatterCrease.z - 1.15f)
+        if (Director.Timing01 < 0.46f)
         {
             return;
         }

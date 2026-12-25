@@ -26,8 +26,12 @@ public class TimingMeterHud : MonoBehaviour
         }
 
         EnsureStyles();
-        DrawBallMarker();
-        DrawWorldLabel(Ball, "Ball", new Color(1f, 0.95f, 0.2f), 0.35f);
+        bool live = Director.DeliveryLive || Director.BallInPlay;
+        if (live)
+        {
+            DrawBallMarker();
+            DrawWorldLabel(Ball, "Ball", new Color(1f, 0.95f, 0.2f), 0.22f);
+        }
         if (Director.DeliveryLive && Director.Timing01 >= 0.42f && Director.Timing01 <= 0.62f)
         {
             GUI.Label(new Rect((Screen.width - 280f) * 0.5f, Screen.height * 0.38f, 280f, 36f), "STRIKE NOW", titleStyle);
@@ -37,7 +41,7 @@ public class TimingMeterHud : MonoBehaviour
         GUI.Box(new Rect(16f, 16f, panelWidth, 188f), GUIContent.none);
         string role = Director.Role == PlayRole.Bowling ? "You are bowling" : "You are batting";
         string camera = Director.Cameras != null ? Director.Cameras.Mode.ToString() : "Broadcast";
-        string shot = Director.ShotDirection != null ? Director.ShotDirection.Direction.ToString() : "StraightDrive";
+        string shot = Director.ShotDirection != null ? Director.ShotDirection.Direction + " / " + Director.ShotDirection.Intent : "StraightDrive";
         GUI.Label(new Rect(28f, 22f, panelWidth - 24f, 24f), "STRIKE PARK   Harbor Kings vs Ridge Falcons", titleStyle);
         GUI.Label(new Rect(28f, 46f, panelWidth - 24f, 24f), Director.ScoreText + "   " + role + "   " + Director.DeliveryText + "   Camera: " + camera + "   Shot: " + shot, bodyStyle);
         GUI.Label(new Rect(28f, 70f, panelWidth - 24f, 40f), Director.HelpText, bodyStyle);
@@ -63,6 +67,8 @@ public class TimingMeterHud : MonoBehaviour
         float y = Screen.height - 86f;
 
         GUI.Box(new Rect(x - 10f, y - 40f, width + 20f, 118f), GUIContent.none);
+        if (Director.DeliveryLive && Director.Role == PlayRole.Batting)
+        {
         GUI.Label(new Rect(x, y - 34f, width, 26f), "Press Space as the timing marker reaches green.", bodyStyle);
 
         DrawRect(new Rect(x, y, width, height), new Color(0.12f, 0.12f, 0.12f, 0.92f));
@@ -71,6 +77,8 @@ public class TimingMeterHud : MonoBehaviour
 
         float marker = Mathf.Clamp01(Director.Timing01);
         DrawRect(new Rect(x + marker * width - 2f, y - 5f, 5f, height + 10f), Color.white);
+        }
+        else GUI.Label(new Rect(x, y - 34f, width, 26f), "A/D move • Hold left/right to aim • Space to play", bodyStyle);
 
         GUI.Label(new Rect(x, y + 32f, width, 28f), Director.StatusText, titleStyle);
     }

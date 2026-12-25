@@ -57,7 +57,9 @@ public class BatterRun : MonoBehaviour
         }
     }
 
-    public void StopRun()
+    public void StopRun() => RestoreHomes(true);
+
+    public void RestoreHomes(bool playStance)
     {
         Running = false;
         BatterSafe = true;
@@ -65,14 +67,14 @@ public class BatterRun : MonoBehaviour
         {
             Batter.position = batterHome;
             Batter.rotation = batterHomeRotation;
-            PlayStance(Batter);
+            if (playStance) PlayStance(Batter);
         }
 
         if (NonStriker != null)
         {
             NonStriker.position = nonStrikerHome;
             NonStriker.rotation = nonStrikerHomeRotation;
-            PlayStance(NonStriker);
+            if (playStance) PlayStance(NonStriker);
         }
     }
 

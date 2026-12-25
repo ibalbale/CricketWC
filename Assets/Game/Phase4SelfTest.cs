@@ -112,7 +112,41 @@ public class Phase4SelfTest : MonoBehaviour
                     foreach (ShotIntent intent in Enum.GetValues(typeof(ShotIntent)))
                         Assert(names.Contains(V11BatterMotion.ClipFor(sector, intent)), "mapped clip exists " + sector);
             }
-            Pass("rules directions boundary scoreboard model crease V11 mapping wicket-over-end");
+            aim.ResetAim();
+            aim.RotateAim(1f, 45f / aim.AimDegreesPerSecond, ShotIntent.Lofted);
+            Assert(aim.Direction == ShotDirection.CoverDrive && aim.Intent == ShotIntent.Lofted, "45-degree rotated aim");
+            aim.RotateAim(1f, 45f / aim.AimDegreesPerSecond, ShotIntent.Ground);
+            Assert(aim.Direction == ShotDirection.ExtraCoverDrive, "90-degree rotated aim");
+            aim.RotateAim(1f, 270f / aim.AimDegreesPerSecond, ShotIntent.Defensive);
+            Assert(aim.Direction == ShotDirection.StraightDrive && aim.Intent == ShotIntent.Defensive, "360-degree rotation");
+            aim.SetWorldAim(-1f, 1f, ShotIntent.Lofted);
+            Assert(aim.Direction == ShotDirection.LegGlance && aim.WorldDirection.x < 0f && aim.WorldDirection.z > 0f, "diagonal aim");
+
+            float perfect = BallPrototypeDirector.EstimateTiming(2f, 20f, 8f, 0.3f);
+            Assert(Mathf.Abs(perfect - 0.5f) < 0.001f, "timing phase prediction");
+            Assert(BallPrototypeDirector.EstimateTiming(-9f, 20f, 8f, 0.3f) == 0f, "early timing");
+            Assert(BallPrototypeDirector.EstimateTiming(9f, 20f, 8f, 0.3f) > 0.75f, "late timing");
+            Vector3 release = PitchDimensions.BowlerRelease;
+            Vector3 bounce = new Vector3(0.1f, PitchDimensions.BallRadius, 4f);
+            Vector3 delivery = BallPrototypeDirector.SolveDeliveryVelocity(release, bounce, 20f);
+            float travel = (bounce.z - release.z) / delivery.z;
+            Assert(Vector3.Distance(release + delivery * travel + Physics.gravity * (0.5f * travel * travel), bounce) < 0.002f, "predicted bounce point");
+            Assert(BatSwing.TryContactCorridor(new Vector3(0f, .5f, 7f), new Vector3(0f, .5f, 9f), new Vector3(0f, .5f, 8f), .33f, .46f), "reachable contact");
+            Assert(!BatSwing.TryContactCorridor(new Vector3(1f, .5f, 7f), new Vector3(1f, .5f, 9f), new Vector3(0f, .5f, 8f), .33f, .46f), "reject distant ball");
+            Assert(!BatSwing.TryContactCorridor(new Vector3(0f, .5f, 7f), new Vector3(0f, .5f, 7.5f), new Vector3(0f, .5f, 8f), .33f, .46f), "reject ball before contact");
+
+            if (Director != null && Director.BatterControl != null)
+            {
+                var control = Director.BatterControl;
+                float startX = control.StanceX;
+                float delta = startX < 0f ? 0.25f : -0.25f;
+                control.Nudge(delta);
+                float chosen = control.StanceX;
+                Assert(Mathf.Abs(chosen - startX) > 0.1f, "crease movement");
+                control.ResetStance();
+                Assert(Mathf.Abs(control.Batter.position.x - chosen) < 0.001f, "crease persists through reset");
+            }
+            Pass("rules directions boundary scoreboard model crease V11 mapping wicket-over-end continuous aim contact timing");
         }
         catch (Exception ex)
         {

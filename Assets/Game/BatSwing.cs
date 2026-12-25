@@ -15,7 +15,8 @@ public class BatSwing : MonoBehaviour
     public PlayerFigure Figure;
     public CricketPlayerAnimationController Animation;
     public float SwingSeconds = 0.65f;
-    public float AssistanceTolerance = 0.10f;
+    public float AssistanceTolerance = 0.18f;
+    public bool EnableTimingAssist = true;
     public ShotDirection LastDirection { get; private set; } = ShotDirection.StraightDrive;
     public ShotIntent LastIntent { get; private set; } = ShotIntent.Ground;
     public Vector3 LastAim { get; private set; } = Vector3.back;
@@ -27,9 +28,9 @@ public class BatSwing : MonoBehaviour
 
     float swingUntil;
     float swingStarted;
-    Quaternion restRotation;
+    Quaternion restRotation = Quaternion.identity;
+    bool restCached;
     BallPrototypeDirector director;
-    Transform blade;
     Vector3 previousBase;
     Vector3 previousTip;
     Vector3 previousBall;
@@ -37,11 +38,45 @@ public class BatSwing : MonoBehaviour
 
     void Start()
     {
-        restRotation = BatVisual != null ? BatVisual.localRotation : Quaternion.identity;
+        CacheRestRotation();
         if (HitBox != null)
         {
             HitBox.enabled = false;
         }
+    }
+
+    public V11BatterMotion Motion => Animation != null ? Animation.GetComponent<V11BatterMotion>() : null;
+
+    public float DurationFor(ShotDirection direction, ShotIntent intent)
+    {
+        V11BatterMotion motion = Motion;
+        return motion != null && motion.Ready ? motion.LengthFor(direction, intent) : SwingSeconds;
+    }
+
+    public float ContactPhaseFor(ShotDirection direction, ShotIntent intent) =>
+        Motion != null && Motion.Ready ? V11BatterMotion.ContactPhaseFor(V11BatterMotion.ClipFor(direction, intent)) : 0.46f;
+
+    public Vector3 ContactCenterFor(ShotDirection direction, ShotIntent intent)
+    {
+        if (Motion != null && Motion.Ready && Motion.TryGetContactCenter(direction, intent, out Vector3 center))
+            return center;
+        return transform.position + new Vector3(0.45f, 0.65f, 0.35f);
+    }
+
+    void CacheRestRotation()
+    {
+        if (restCached || BatVisual == null) return;
+        restRotation = BatVisual.localRotation;
+        restCached = true;
+    }
+
+    public void ResetSwing()
+    {
+        CacheRestRotation();
+        IsSwinging = false;
+        tracking = false;
+        if (HitBox != null) HitBox.enabled = false;
+        if (BatVisual != null && BatVisual.gameObject.activeInHierarchy) BatVisual.localRotation = restRotation;
     }
 
     public void Bind(BallPrototypeDirector owner)
@@ -85,10 +120,9 @@ public class BatSwing : MonoBehaviour
         V11BatterMotion motion = Animation != null ? Animation.GetComponent<V11BatterMotion>() : null;
         if (motion != null && motion.Ready)
         {
-            duration = motion.ActiveLength > 0.1f ? motion.ActiveLength : durationSeconds;
+            duration = motion.LengthFor(direction, intent);
         }
 
-        SwingSeconds = duration;
         swingUntil = swingStarted + Mathf.Max(0.05f, duration);
         tracking = false;
         if (HitBox != null)
@@ -108,8 +142,7 @@ public class BatSwing : MonoBehaviour
 
         if (motion != null && motion.Ready)
         {
-            SwingSeconds = Mathf.Max(0.2f, motion.ActiveLength);
-            swingUntil = swingStarted + SwingSeconds;
+            swingUntil = swingStarted + Mathf.Max(0.2f, motion.ActiveLength);
         }
     }
 
@@ -152,24 +185,12 @@ public class BatSwing : MonoBehaviour
 
     void TrackBlade(V11BatterMotion motion)
     {
-        if (director == null || director.Ball == null || director.Ball.WasHit)
+        if (director == null || director.Ball == null || !director.DeliveryLive || director.Ball.WasHit)
         {
             return;
         }
 
-        if (blade == null)
-        {
-            blade = FindBlade();
-        }
-
-        if (blade == null)
-        {
-            return;
-        }
-
-        Vector3 tip;
-        Vector3 basis;
-        BladeSegment(out basis, out tip);
+        if (!motion.TryGetBladeSegment(out Vector3 basis, out Vector3 tip)) return;
         Vector3 ball = director.Ball.transform.position;
         if (!tracking)
         {
@@ -180,18 +201,28 @@ public class BatSwing : MonoBehaviour
             return;
         }
 
-        float phase = motion.NormalizedTime;
-        bool contactWindow = phase >= 0.34f && phase <= 0.62f;
+        float phase = Mathf.Clamp01((Time.time - swingStarted) / Mathf.Max(0.05f, swingUntil - swingStarted));
+        float expected = ContactPhaseFor(LastDirection, LastIntent);
+        bool contactWindow = phase >= expected - 0.21f && phase <= expected + 0.24f;
         if (contactWindow)
         {
-            float radius = PitchDimensions.BallRadius + 0.035f + Mathf.Max(0f, AssistanceTolerance);
+            float radius = PitchDimensions.BallRadius + 0.055f;
             float distance = SweptDistance(previousBall, ball, previousBase, previousTip, basis, tip);
-            if (distance <= radius)
+            if (distance <= radius + Mathf.Max(0f, AssistanceTolerance))
             {
-                float axis = DistanceToSegment(ball, basis, tip);
-                LastContact = axis <= 0.045f ? BatContactKind.Middle : BatContactKind.Edge;
-                float contactQuality = LastContact == BatContactKind.Middle ? LastSwingQuality : LastSwingQuality * 0.55f;
-                director.NotifyBatContact(director.Ball, contactQuality, LastContact);
+                LastContact = distance <= radius + AssistanceTolerance * 0.65f
+                    ? BatContactKind.Middle : BatContactKind.Edge;
+                director.NotifyBatContact(director.Ball, LastSwingQuality, LastContact);
+            }
+            // On the default assisted setting, a well-timed ball passing
+            // through a small reachable corridor of the authored contact
+            // pose may connect. No hit just for pressing Space.
+            else if (EnableTimingAssist && LastSwingQuality >= 0.35f &&
+                motion.TryGetContactCenter(LastDirection, LastIntent, out Vector3 target) &&
+                TryContactCorridor(previousBall, ball, target, 0.33f, 0.46f))
+            {
+                LastContact = LastSwingQuality >= 0.65f ? BatContactKind.Middle : BatContactKind.Edge;
+                director.NotifyBatContact(director.Ball, LastSwingQuality, LastContact);
             }
         }
 
@@ -200,53 +231,14 @@ public class BatSwing : MonoBehaviour
         previousBall = ball;
     }
 
-    Transform FindBlade()
+    public static bool TryContactCorridor(Vector3 from, Vector3 to, Vector3 target, float lateral, float vertical)
     {
-        if (Animation == null)
-        {
-            return null;
-        }
-
-        Transform[] children = Animation.GetComponentsInChildren<Transform>(true);
-        Transform mesh = null;
-        for (int i = 0; i < children.Length; i++)
-        {
-            if (children[i].name == "Bat_Mesh")
-            {
-                return children[i];
-            }
-
-            if (children[i].name == "BatController" || children[i].name == "Bat")
-            {
-                mesh = children[i];
-            }
-        }
-
-        return mesh;
-    }
-
-    void BladeSegment(out Vector3 basis, out Vector3 tip)
-    {
-        Renderer renderer = blade.GetComponent<Renderer>();
-        if (renderer == null)
-        {
-            renderer = blade.GetComponentInChildren<Renderer>();
-        }
-
-        if (renderer != null)
-        {
-            Bounds bounds = renderer.bounds;
-            Vector3 center = bounds.center;
-            Vector3 axis = bounds.size.y >= bounds.size.x && bounds.size.y >= bounds.size.z ? Vector3.up
-                : bounds.size.z >= bounds.size.x ? blade.forward : blade.right;
-            float half = Mathf.Max(bounds.extents.x, Mathf.Max(bounds.extents.y, bounds.extents.z));
-            basis = center - axis * half * 0.15f;
-            tip = center + axis * half;
-            return;
-        }
-
-        basis = blade.position;
-        tip = blade.position + blade.up * 0.55f;
+        // Incoming ball must actually cross the contact plane, not merely
+        // have a convenient screen position.
+        if (to.z <= from.z || target.z < from.z || target.z > to.z) return false;
+        float t = (target.z - from.z) / (to.z - from.z);
+        Vector3 contact = Vector3.Lerp(from, to, t);
+        return Mathf.Abs(contact.x - target.x) <= lateral && Mathf.Abs(contact.y - target.y) <= vertical;
     }
 
     public void NotifyTrigger(Collider other)
@@ -270,9 +262,9 @@ public class BatSwing : MonoBehaviour
     static float SweptDistance(Vector3 ballFrom, Vector3 ballTo, Vector3 baseFrom, Vector3 tipFrom, Vector3 baseTo, Vector3 tipTo)
     {
         float best = float.PositiveInfinity;
-        for (int i = 0; i <= 4; i++)
+        for (int i = 0; i <= 12; i++)
         {
-            float t = i / 4f;
+            float t = i / 12f;
             Vector3 ball = Vector3.Lerp(ballFrom, ballTo, t);
             Vector3 basis = Vector3.Lerp(baseFrom, baseTo, t);
             Vector3 tip = Vector3.Lerp(tipFrom, tipTo, t);

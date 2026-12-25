@@ -23,6 +23,8 @@ public class AudioManager : MonoBehaviour
         sting.spatialBlend = 0f;
     }
 
+    public void BeginDelivery() { LastCommentary = ""; }
+
     public void SetCrowdIntensity(float intensity)
     {
         crowdTarget = Mathf.Clamp(intensity, 0.08f, 0.55f);

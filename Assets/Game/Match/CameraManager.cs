@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[DefaultExecutionOrder(420)]
 public class CameraManager : MonoBehaviour
 {
     public MatchCameraDirector Gameplay;
@@ -15,6 +16,7 @@ public class CameraManager : MonoBehaviour
     bool cinematic;
 
     public bool Cinematic => cinematic;
+    public string Sequence => sequence;
 
     void Awake()
     {
@@ -28,7 +30,7 @@ public class CameraManager : MonoBehaviour
         cinematic = true;
         if (Gameplay != null)
         {
-            Gameplay.enabled = false;
+            Gameplay.SetPresentation(true);
         }
     }
 
@@ -39,7 +41,7 @@ public class CameraManager : MonoBehaviour
         cinematic = true;
         if (Gameplay != null)
         {
-            Gameplay.enabled = false;
+            Gameplay.SetPresentation(true);
         }
     }
 
@@ -51,7 +53,7 @@ public class CameraManager : MonoBehaviour
         cinematic = true;
         if (Gameplay != null)
         {
-            Gameplay.enabled = false;
+            Gameplay.SetPresentation(true);
         }
     }
 
@@ -63,7 +65,7 @@ public class CameraManager : MonoBehaviour
         cinematic = true;
         if (Gameplay != null)
         {
-            Gameplay.enabled = false;
+            Gameplay.SetPresentation(true);
         }
     }
 
@@ -74,27 +76,16 @@ public class CameraManager : MonoBehaviour
         Time.timeScale = 1f;
         if (Gameplay != null)
         {
-            Gameplay.enabled = true;
-            Gameplay.SetMode(MatchCameraMode.Broadcast);
+            Gameplay.ReturnToCrease();
         }
     }
 
     void LateUpdate()
     {
-        Keyboard keyboard = Keyboard.current;
-        if (cinematic && keyboard != null && (keyboard.escapeKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))
-        {
-            Restore();
-            MatchEvents.RaiseSkip();
-            return;
-        }
-
-        if (!cinematic)
-        {
-            return;
-        }
-
-        if (Time.time > until)
+        // The match director owns the presentation lifecycle. Entry and exit
+        // remain framed until the actor reaches its destination.
+        if (!cinematic) return;
+        if (sequence != "walkoff" && sequence != "incoming" && Time.time > until)
         {
             Restore();
             return;

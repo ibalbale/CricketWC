@@ -36,6 +36,8 @@ public class CricketBall : MonoBehaviour
         BounceCount = 0;
         transform.SetParent(null, true);
         Body.isKinematic = false;
+        Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        if (sphere != null) sphere.enabled = true;
         Body.position = position;
         transform.position = position;
         Body.linearVelocity = Vector3.zero;
@@ -45,7 +47,24 @@ public class CricketBall : MonoBehaviour
         if (trail != null)
         {
             trail.Clear();
+            trail.emitting = true;
         }
+    }
+
+    public void FreezeDeadBall()
+    {
+        IsHeld = false;
+        transform.SetParent(null, true);
+        if (!Body.isKinematic)
+        {
+            Body.linearVelocity = Vector3.zero;
+            Body.angularVelocity = Vector3.zero;
+        }
+        Body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+        Body.isKinematic = true;
+        if (sphere != null) sphere.enabled = false;
+        if (trail == null) trail = GetComponent<TrailRenderer>();
+        if (trail != null) { trail.emitting = false; trail.Clear(); }
     }
 
     public void Bowl(Vector3 velocity, Vector3 spin)

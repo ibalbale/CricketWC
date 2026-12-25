@@ -21,6 +21,16 @@ public class PlayerCelebrationController : MonoBehaviour
             Animation.Play("disappointed", Duration);
         }
 
+        if (Fielders != null)
+        {
+            for (int i = 0; i < Mathf.Min(3, Fielders.Length); i++)
+            {
+                if (Fielders[i] == null) continue;
+                var fielder = Fielders[i].GetComponentInChildren<CricketPlayerAnimationController>();
+                if (fielder != null) fielder.Play("celebrate", Duration);
+            }
+        }
+
         if (Bowler != null)
         {
             CricketPlayerAnimationController bowlerAnim = Bowler.GetComponentInChildren<CricketPlayerAnimationController>();

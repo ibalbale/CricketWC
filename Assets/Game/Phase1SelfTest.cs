@@ -72,7 +72,7 @@ public class Phase1SelfTest : MonoBehaviour
             return;
         }
 
-        if (Director.Ball.transform.position.z < PitchDimensions.BatterCrease.z - 1.15f)
+        if (Director.Timing01 < 0.46f)
         {
             return;
         }
