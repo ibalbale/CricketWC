@@ -1,0 +1,8 @@
+name,file,fps,frame_count,duration_seconds,loop,kind,contact_frame_zero_based,contact_time_seconds,shot_yaw_degrees,suggested_controller_speed_mps,description
+Batting_Idle,Clips/Batting_Idle.fbx,30,61,2.0,True,stance,,,,,Side-on ready stance with grounded toe and subtle breathing.
+Straight_Drive,Clips/Straight_Drive.fbx,30,55,1.8,False,ground,25,0.8333,0,,Front-foot straight drive down the ground.
+Cover_Drive,Clips/Cover_Drive.fbx,30,55,1.8,False,ground,25,0.8333,-40,,"Off-side cover drive, stepping to the ball."
+Pull_Shot,Clips/Pull_Shot.fbx,30,53,1.7333,False,ground,24,0.8,80,,"Rotational back-foot pull, waist/chest-height swing."
+Lofted_Cover_Drive,Clips/Lofted_Cover_Drive.fbx,30,58,1.9,False,loft,26,0.8667,-40,,Aggressive lofted off-side drive.
+Walk_With_Bat,Clips/Walk_With_Bat.fbx,30,41,1.3333,True,locomotion,,,,0.96,In-place walk carrying bat in right hand.
+Grip_Reference_Raised,Clips/Grip_Reference_Raised.fbx,30,31,1.0,True,reference,,,,,Static raised-bat comparison pose based on the user photographs.

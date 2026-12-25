@@ -1,0 +1,114 @@
+[
+  {
+    "clip": "Batting_Idle",
+    "frame": 1,
+    "side": "L",
+    "vertices_in_axial_range": 21158,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.0185
+  },
+  {
+    "clip": "Batting_Idle",
+    "frame": 1,
+    "side": "R",
+    "vertices_in_axial_range": 21824,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.0185
+  },
+  {
+    "clip": "Grip_Reference_Raised",
+    "frame": 1,
+    "side": "L",
+    "vertices_in_axial_range": 21180,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.0185
+  },
+  {
+    "clip": "Grip_Reference_Raised",
+    "frame": 1,
+    "side": "R",
+    "vertices_in_axial_range": 21824,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.0185
+  },
+  {
+    "clip": "Straight_Drive",
+    "frame": 26,
+    "side": "L",
+    "vertices_in_axial_range": 21164,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.0185
+  },
+  {
+    "clip": "Straight_Drive",
+    "frame": 26,
+    "side": "R",
+    "vertices_in_axial_range": 21824,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.0185
+  },
+  {
+    "clip": "Cover_Drive",
+    "frame": 26,
+    "side": "L",
+    "vertices_in_axial_range": 21156,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.0185
+  },
+  {
+    "clip": "Cover_Drive",
+    "frame": 26,
+    "side": "R",
+    "vertices_in_axial_range": 21824,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.0185
+  },
+  {
+    "clip": "Pull_Shot",
+    "frame": 25,
+    "side": "L",
+    "vertices_in_axial_range": 21168,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.018499
+  },
+  {
+    "clip": "Pull_Shot",
+    "frame": 25,
+    "side": "R",
+    "vertices_in_axial_range": 21824,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.0185
+  },
+  {
+    "clip": "Lofted_Cover_Drive",
+    "frame": 40,
+    "side": "L",
+    "vertices_in_axial_range": 21162,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.0185
+  },
+  {
+    "clip": "Lofted_Cover_Drive",
+    "frame": 40,
+    "side": "R",
+    "vertices_in_axial_range": 21824,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.0185
+  },
+  {
+    "clip": "Walk_With_Bat",
+    "frame": 10,
+    "side": "L",
+    "vertices_in_axial_range": 5988,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.61841
+  },
+  {
+    "clip": "Walk_With_Bat",
+    "frame": 10,
+    "side": "R",
+    "vertices_in_axial_range": 21824,
+    "vertices_within_16mm_shaft_radius": 0,
+    "min_radial_distance_m": 0.0185
+  }
+]

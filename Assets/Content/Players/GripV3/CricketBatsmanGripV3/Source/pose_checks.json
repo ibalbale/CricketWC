@@ -1,0 +1,44 @@
+{
+  "Batting_Idle": {
+    "max_right_grip_target_error_m": 0.0,
+    "max_left_grip_target_error_m": 0.0,
+    "max_ankle_target_error_m": 0.0,
+    "min_approx_bat_toe_height_m": 0.0559
+  },
+  "Straight_Drive": {
+    "max_right_grip_target_error_m": 0.0,
+    "max_left_grip_target_error_m": 0.0,
+    "max_ankle_target_error_m": 0.0,
+    "min_approx_bat_toe_height_m": 0.0286
+  },
+  "Cover_Drive": {
+    "max_right_grip_target_error_m": 0.0,
+    "max_left_grip_target_error_m": 0.0,
+    "max_ankle_target_error_m": 0.0,
+    "min_approx_bat_toe_height_m": 0.0424
+  },
+  "Pull_Shot": {
+    "max_right_grip_target_error_m": 0.0,
+    "max_left_grip_target_error_m": 0.0,
+    "max_ankle_target_error_m": 0.0,
+    "min_approx_bat_toe_height_m": 0.0559
+  },
+  "Lofted_Cover_Drive": {
+    "max_right_grip_target_error_m": 0.0,
+    "max_left_grip_target_error_m": 0.0,
+    "max_ankle_target_error_m": 0.0,
+    "min_approx_bat_toe_height_m": 0.0559
+  },
+  "Walk_With_Bat": {
+    "max_right_grip_target_error_m": 0.0,
+    "max_left_grip_target_error_m": 0,
+    "max_ankle_target_error_m": 0.0,
+    "min_approx_bat_toe_height_m": 0.0998
+  },
+  "Grip_Reference_Raised": {
+    "max_right_grip_target_error_m": 0.0,
+    "max_left_grip_target_error_m": 0.0,
+    "max_ankle_target_error_m": 0.0,
+    "min_approx_bat_toe_height_m": 0.9761
+  }
+}

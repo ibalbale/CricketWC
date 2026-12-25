@@ -14,10 +14,18 @@ Phase 0 is in place:
 Phase 1 greybox is in `Assets/Scenes/GreyboxPitch.unity`:
 
 - Regulation pitch and stumps
-- Ball flight, bounce, bat contact, and stump collision
-- Timing meter and one broadcast camera
+- A visible bat, a bright ball with trail and ground shadow, bounce, bat contact, and stump collision
+- Timing meter and broadcast, batter, and bowler cameras
+- Batter movement, defend / drive / pull / cut, bowling line and length, and fielders that chase, dive, catch, and throw at the stumps
+- Original humanoid players in Harbor Kings and Ridge Falcons kits, with the batter holding the bat
+- Fast, medium, spin, yorker, and bouncer deliveries
+- STRIKE PARK venue with pitch, oval ground, boundary rope, two-tier stadium, floodlights, and seat-based crowd
+- A short 5-over innings score
+- Boundary fours and sixes, bowled dismissals, a ball-by-ball scoreboard, and FOUR / SIX / WICKET presentation
+- Directional batting with a ground shot radar, crowd reactions, cinematic cameras, and skippable replays
+- The supplied CricketBatsman humanoid model with role equipment, kit colors, and jersey nameplates
 
-Open the repository root in Unity Hub with Unity `6000.7.1f1`, then open `GreyboxPitch` and press Play. Space, click, or gamepad A plays the shot. R bowls again.
+Open the repository root in Unity Hub with Unity `6000.7.1f1`, then open `GreyboxPitch` and press Play. You start batting for Harbor Kings. Space bowls. A/D moves on the crease. Arrow keys aim the shot. Ctrl plus arrows is a defensive shot. Shift plus arrows is a lofted shot. Two arrows aim a diagonal. Space plays the stroke when the marker is in the yellow. A ball that reaches the rope after bouncing is four. A ball that clears the rope without bouncing is six. A catch before the bounce is out. After a hit the batters run, and fielders throw at the stumps. B switches to bowling: A/D sets line, W/S sets length, Q changes delivery type, Space bowls. C cycles cameras. Esc skips a celebration or replay. R starts the innings again.
 
 ## Identity check
 

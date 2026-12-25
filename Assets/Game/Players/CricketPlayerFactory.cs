@@ -1,0 +1,137 @@
+using UnityEngine;
+
+public static class CricketPlayerFactory
+{
+    public static GameObject Spawn(string name, Vector3 position, CricketRole role, CatalogPlayer player, int number, Color primary, Color secondary, Transform bat)
+    {
+        GameObject prefab = Resources.Load<GameObject>("CricketPlayer");
+        GameObject instance;
+        if (prefab != null)
+        {
+            instance = Object.Instantiate(prefab);
+        }
+        else
+        {
+            instance = LoadModel();
+        }
+
+        if (instance == null)
+        {
+            instance = new GameObject(name);
+            PlayerFigure.Attach(instance.transform, primary, primary, new Color(0.72f, 0.52f, 0.38f), primary, role == CricketRole.Batter || role == CricketRole.Keeper, role == CricketRole.Batter);
+            instance.transform.position = position;
+            instance.name = name;
+            return instance;
+        }
+
+        instance.name = name;
+        instance.transform.position = new Vector3(position.x, 0f, position.z);
+        instance.transform.rotation = role == CricketRole.Batter ? Quaternion.LookRotation(Vector3.back) : Quaternion.LookRotation(Vector3.forward);
+        NormalizeHeight(instance);
+        Animator animator = instance.GetComponent<Animator>();
+        if (animator == null)
+        {
+            animator = instance.AddComponent<Animator>();
+        }
+
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        animator.applyRootMotion = false;
+        if (animator.avatar != null && animator.avatar.isHuman)
+        {
+            animator.avatar = null;
+        }
+
+        CricketPlayerController controller = instance.GetComponent<CricketPlayerController>();
+        if (controller == null)
+        {
+            controller = instance.AddComponent<CricketPlayerController>();
+        }
+
+        controller.Configure(role, player, number, primary, secondary);
+        KeepMeshesVisible(instance);
+        if (instance.GetComponent<CricketPlayerGrounding>() == null)
+        {
+            instance.AddComponent<CricketPlayerGrounding>();
+        }
+
+        if (role == CricketRole.Batter && bat != null)
+        {
+            BatGripController grip = instance.GetComponent<BatGripController>();
+            if (grip == null)
+            {
+                grip = instance.AddComponent<BatGripController>();
+            }
+
+            bool left = player != null && player.battingHand == "left";
+            grip.Bind(bat, animator, left);
+            BattingIKController ik = instance.GetComponent<BattingIKController>();
+            if (ik == null)
+            {
+                ik = instance.AddComponent<BattingIKController>();
+            }
+
+            ik.Grip = grip;
+            controller.Grip = grip;
+            controller.Ik = ik;
+        }
+
+        return instance;
+    }
+
+    public static void KeepMeshesVisible(GameObject instance)
+    {
+        SkinnedMeshRenderer[] skins = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        for (int i = 0; i < skins.Length; i++)
+        {
+            if (skins[i] == null)
+            {
+                continue;
+            }
+
+            skins[i].updateWhenOffscreen = true;
+            float scale = Mathf.Max(0.0001f, skins[i].transform.lossyScale.y);
+            float worldLongest = Mathf.Max(skins[i].localBounds.size.x, Mathf.Max(skins[i].localBounds.size.y, skins[i].localBounds.size.z)) * scale;
+            if (worldLongest < 2.4f)
+            {
+                float localSpan = 2.6f / scale;
+                skins[i].localBounds = new Bounds(skins[i].localBounds.center, new Vector3(localSpan, localSpan, localSpan));
+            }
+        }
+    }
+
+    static void NormalizeHeight(GameObject instance)
+    {
+        Renderer[] renderers = instance.GetComponentsInChildren<SkinnedMeshRenderer>();
+        if (renderers.Length == 0)
+        {
+            return;
+        }
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            bounds.Encapsulate(renderers[i].bounds);
+        }
+
+        if (bounds.size.y < 0.2f || bounds.size.y > 3.2f)
+        {
+            float scale = 1.845f / Mathf.Max(0.01f, bounds.size.y);
+            instance.transform.localScale = instance.transform.localScale * scale;
+        }
+    }
+
+    static GameObject LoadModel()
+    {
+#if UNITY_EDITOR
+        string path = Application.isMobilePlatform
+            ? "Assets/Cricket/Characters/Models/CricketBatsman_Mobile.fbx"
+            : "Assets/Cricket/Characters/Models/CricketBatsman.fbx";
+        GameObject model = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (model != null)
+        {
+            return Object.Instantiate(model);
+        }
+#endif
+        return null;
+    }
+}

@@ -1,0 +1,23 @@
+{
+  "rest_humanoid_bones": 52,
+  "attachment_bones": [
+    "BatController",
+    "BottomHandGrip",
+    "TopHandGrip",
+    "LeftWristIKTarget",
+    "RightWristIKTarget"
+  ],
+  "grip_separation_m": 0.108,
+  "shaft_radius_m": 0.017,
+  "left_hand_grip_offset_blender_bone_local": [
+    9.317364735892921e-24,
+    0.07200001180171967,
+    -0.04399999976158142
+  ],
+  "right_hand_grip_offset_blender_bone_local": [
+    -9.317364735892921e-24,
+    0.07200001180171967,
+    -0.04399999976158142
+  ],
+  "note": "FBX/Unity transform local axes may differ. Calibrate offsets using visible grip markers on imported skeleton. TopHandGrip is a shaft centre, not a wrist position."
+}

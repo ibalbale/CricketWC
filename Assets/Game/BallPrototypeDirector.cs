@@ -7,15 +7,54 @@ public class BallPrototypeDirector : MonoBehaviour
     public BatSwing Bat;
     public StumpWicket Wicket;
     public TimingMeterHud Hud;
+    public BatterControl BatterControl;
+    public BowlerControl Bowler;
+    public MatchCameraDirector Cameras;
+    public FielderPack Fielders;
+    public BatterRun Runners;
+    public StumpWicket BowlerWicket;
+    public BoundaryDetector Boundary;
+    public ShotDirectionController ShotDirection;
+    public ShotRadarController Radar;
+    public ScoreboardManager Scoreboard;
+    public CrowdReactionManager Crowd;
+    public CameraManager PresentationCamera;
+    public ReplayManager Replay;
+    public AudioManager Audio;
+    public BattingController Batting;
+    public PlayerEntryExitController Walk;
+    public PlayerCelebrationController Celebration;
+    public Transform BatterActor;
+    public Transform BowlerActor;
+    public bool NoBall;
 
     public float Timing01 { get; private set; }
-    public string StatusText { get; private set; } = "Waiting for the bowler";
+    public string StatusText { get; private set; } = "Press Space to bowl";
+    public string HelpText { get; private set; } = "The ball comes from the far end toward the batter. Watch it bounce, then swing.";
     public string LastOutcome { get; private set; } = "";
     public bool DeliveryLive { get; private set; }
     public bool WaitingForNextBall { get; private set; }
+    public bool BallInPlay { get; private set; }
+    public PlayRole Role { get; private set; } = PlayRole.Batting;
+    public float LastBowlLineX { get; private set; }
+    public int Runs { get; private set; }
+    public int Wickets { get; private set; }
+    public int BallsBowled { get; private set; }
+    public bool InningsOver { get; private set; }
+    public string ScoreText => Scoreboard != null
+        ? "Harbor Kings " + Scoreboard.TeamRuns + "/" + Scoreboard.Wickets + "   Overs " + Scoreboard.OversText + "/5   " + BatterLine()
+        : "Harbor Kings " + Runs + "/" + Wickets + "   Overs " + (BallsBowled / 6) + "." + (BallsBowled % 6) + "/5";
+    public bool PresentationBusy { get; private set; }
+    float presentationUntil;
+    string pendingOutcome = "";
+    public bool BatterSafe => Runners == null || Runners.BatterSafe;
+    public Vector3 RunOutTarget => Runners != null ? Runners.TargetStumps : PitchDimensions.BowlerStumps;
+    public string DeliveryText => Bowler != null ? Bowler.Kind.ToString() : "Medium";
 
     float deliveryStart;
+    float hitTime;
     bool swingConsumed;
+    bool aiSwung;
 
     void Start()
     {
@@ -29,14 +68,57 @@ public class BallPrototypeDirector : MonoBehaviour
             Hud.Director = this;
         }
 
-        BowlNext();
+        WaitingForNextBall = true;
+        DeliveryLive = false;
+        BallInPlay = false;
+        if (Scoreboard != null)
+        {
+            Scoreboard.BeginInnings(BuildOrder());
+        }
+
+        ApplyRole();
+        if (ShotDirection != null)
+        {
+            ShotDirection.ResetAim();
+            ShotDirection.HumanControl = Role == PlayRole.Batting;
+        }
+
+        StatusText = Role == PlayRole.Batting ? "Press Space to bowl" : "Set line and length, then Space to bowl";
+        HelpText = HelpForIdle();
+        Ball.ResetBall(PitchDimensions.BowlerRelease);
     }
 
     void Update()
     {
+        if (WasRolePressed() && WaitingForNextBall)
+        {
+            SetRole(Role == PlayRole.Batting ? PlayRole.Bowling : PlayRole.Batting);
+            return;
+        }
+
         if (WasResetPressed())
         {
+            ResetInnings();
             BowlNext();
+            return;
+        }
+
+        if (InningsOver)
+        {
+            return;
+        }
+
+        if (PresentationBusy)
+        {
+            if (WasPlayPressed() || WasSkipPressed())
+            {
+                EndPresentation();
+            }
+            else if (Time.time >= presentationUntil)
+            {
+                EndPresentation();
+            }
+
             return;
         }
 
@@ -50,19 +132,20 @@ public class BallPrototypeDirector : MonoBehaviour
             return;
         }
 
+        if (BallInPlay)
+        {
+            TickFielding();
+            return;
+        }
+
         if (!DeliveryLive || Ball == null)
         {
             return;
         }
 
         Timing01 = ComputeTiming(Ball.transform.position.z);
-        if (!swingConsumed && WasPlayPressed())
-        {
-            swingConsumed = true;
-            float quality = 1f - Mathf.Abs(Timing01 - 0.5f) * 2f;
-            Bat.TrySwing(Mathf.Clamp01(quality));
-            StatusText = quality > 0.82f ? "Perfect swing" : quality > 0.45f ? "Playable swing" : "Early or late swing";
-        }
+        TryPlayShot();
+        TryAiShot();
 
         if (Ball.transform.position.z > PitchDimensions.HalfLength + 1.6f || Ball.transform.position.y < -1f)
         {
@@ -74,28 +157,112 @@ public class BallPrototypeDirector : MonoBehaviour
         }
     }
 
+    public void SetRole(PlayRole role)
+    {
+        Role = role;
+        ApplyRole();
+        if (WaitingForNextBall)
+        {
+            StatusText = Role == PlayRole.Batting ? "Press Space to bowl" : "Set line and length, then Space to bowl";
+            HelpText = HelpForIdle();
+        }
+    }
+
     public void BowlNext()
     {
         LastOutcome = "";
         WaitingForNextBall = false;
         DeliveryLive = true;
+        BallInPlay = false;
         swingConsumed = false;
+        aiSwung = false;
         Timing01 = 0f;
         deliveryStart = Time.time;
         StatusText = "Ball on its way";
+        HelpText = Role == PlayRole.Batting
+            ? "Move with A/D. 1 defend, 2 drive, 3 pull, 4 cut. Space plays the selected shot."
+            : "Watch the delivery. The batter will try to play it.";
 
         if (Wicket != null)
         {
             Wicket.ResetWicket();
         }
 
+        if (Fielders != null)
+        {
+            Fielders.ResetField();
+        }
+
+        NoBall = false;
+        if (Boundary != null)
+        {
+            Boundary.ResetDelivery();
+        }
+
+        if (ShotDirection != null)
+        {
+            ShotDirection.ResetAim();
+            ShotDirection.HumanControl = Role == PlayRole.Batting;
+        }
+
+        if (Radar != null)
+        {
+            Radar.Show();
+        }
+
+        if (Replay != null)
+        {
+            Replay.BeginRecord();
+        }
+
+        if (BatterControl != null)
+        {
+            BatterControl.ResetStance();
+        }
+
+        if (Walk != null && BatterActor != null)
+        {
+            Vector3 crease = BatterActor.position;
+            crease.y = 0f;
+            Walk.SnapToCrease(BatterActor, crease);
+        }
+
+        if (Runners != null)
+        {
+            Runners.StopRun();
+            Runners.CaptureHomes();
+        }
+
+        if (Wicket != null)
+        {
+            Wicket.ResetWicket();
+        }
+
+        if (BowlerWicket != null)
+        {
+            BowlerWicket.ResetWicket();
+            BowlerWicket.SetArmed(false);
+        }
+
+        Vector3 bounce = Bowler != null ? Bowler.BouncePoint : new Vector3(0.02f, PitchDimensions.BallRadius, 1.4f);
+        LastBowlLineX = bounce.x;
         Ball.ResetBall(PitchDimensions.BowlerRelease);
-        Vector3 target = new Vector3(0.02f, PitchDimensions.BallRadius, 1.4f);
-        Vector3 toTarget = target - PitchDimensions.BowlerRelease;
-        float speed = 31.5f;
-        Vector3 velocity = toTarget.normalized * speed;
-        velocity.y = -1.8f;
-        Ball.Bowl(velocity, new Vector3(18f, 2f, 0f));
+        Vector3 toBounce = bounce - PitchDimensions.BowlerRelease;
+        DeliveryKind kind = Bowler != null ? Bowler.Kind : DeliveryKind.Medium;
+        float speed = DeliverySpeed(kind, Bowler != null ? Bowler.Length01 : 0.62f);
+        Vector3 velocity = toBounce.normalized * speed;
+        velocity.y += DeliveryLift(kind);
+        Ball.Bowl(velocity, DeliverySpin(kind));
+        StatusText = kind + " ball on its way";
+
+        if (Cameras != null && Role == PlayRole.Bowling)
+        {
+            Cameras.SetMode(MatchCameraMode.Bowler);
+        }
+        else if (Cameras != null && Cameras.Mode == MatchCameraMode.Bowler)
+        {
+            Cameras.SetMode(MatchCameraMode.Broadcast);
+        }
     }
 
     public void NotifyBatContact(CricketBall ball, float quality)
@@ -105,33 +272,539 @@ public class BallPrototypeDirector : MonoBehaviour
             return;
         }
 
-        float power = Mathf.Lerp(8f, 28f, quality);
-        Vector3 shot = new Vector3(Mathf.Lerp(-6f, 4f, quality), Mathf.Lerp(2.5f, 7.5f, quality), -power);
-        ball.Strike(shot);
-        FinishDelivery(quality > 0.82f ? "Middled" : quality > 0.45f ? "Timed shot" : "Edge");
+        ShotKind shot = Bat != null ? Bat.LastShot : ShotKind.Drive;
+        float align = 1f;
+        if (BatterControl != null && BatterControl.Batter != null)
+        {
+            align = 1f - Mathf.Clamp01(Mathf.Abs(ball.transform.position.x - BatterControl.Batter.position.x) / 1.1f);
+        }
+
+        float contact = Mathf.Clamp01(quality * Mathf.Lerp(0.45f, 1f, align));
+        Vector3 velocity = ShotVelocity(shot, contact);
+        if (Batting != null && ShotDirection != null)
+        {
+            shot = ShotDirectionController.ToLegacy(ShotDirection.Direction, ShotDirection.Intent);
+            velocity = Batting.ResolveVelocity(contact, Ball.Body != null ? Ball.Body.linearVelocity.magnitude : 20f, LastBowlLineX, 4f, ball.transform.position.x);
+        }
+
+        ball.Strike(velocity);
+        if (Radar != null)
+        {
+            Radar.Hide();
+        }
+
+        if (Boundary != null)
+        {
+            Boundary.Arm();
+        }
+
+        MatchEvents.RaiseShotPlayed();
+        DeliveryLive = false;
+        BallInPlay = true;
+        hitTime = Time.time;
+        LastOutcome = ShotOutcome(shot, contact);
+        StatusText = LastOutcome;
+        HelpText = "Fielders are chasing. A direct catch is out. C cycles the camera.";
+        if (Runners != null)
+        {
+            Runners.StartRun();
+        }
+
+        if (BowlerWicket != null)
+        {
+            BowlerWicket.SetArmed(true);
+        }
     }
 
     public void NotifyStumpHit(CricketBall ball)
     {
-        if (!DeliveryLive)
+        if (!DeliveryLive && !BallInPlay)
         {
             return;
         }
 
-        FinishDelivery(ball.WasHit ? "Stumps after contact" : "Bowled");
+        if (!ball.WasHit)
+        {
+            if (NoBall)
+            {
+                FinishDelivery("No ball");
+                return;
+            }
+
+            FinishDelivery("Bowled");
+            return;
+        }
+
+        if (ball.ThrownByFielder && !BatterSafe)
+        {
+            FinishDelivery("Run out");
+            return;
+        }
+
+        if (ball.ThrownByFielder)
+        {
+            return;
+        }
+
+        FinishDelivery("Stumps after contact");
+    }
+
+    public void NotifyFielded(string outcome)
+    {
+        if (!BallInPlay)
+        {
+            return;
+        }
+
+        FinishDelivery(outcome);
+    }
+
+    void TryPlayShot()
+    {
+        if (swingConsumed || Role != PlayRole.Batting || BatterControl == null || Bat == null)
+        {
+            return;
+        }
+
+        if (!BatterControl.ConsumeSwingPress())
+        {
+            return;
+        }
+
+        swingConsumed = true;
+        float quality = 1f - Mathf.Abs(Timing01 - 0.5f) * 2f;
+        Bat.TrySwing(Mathf.Clamp01(quality), Bat.SwingSeconds, BatterControl.SelectedShot);
+        if (Bat.Animation != null && ShotDirection != null)
+        {
+            Bat.Animation.PlayShot(ShotDirection.Direction, ShotDirection.Intent, Bat.SwingSeconds);
+        }
+
+        StatusText = quality > 0.82f ? "Perfect swing" : quality > 0.45f ? "Playable swing" : "Early or late swing";
+    }
+
+    void TryAiShot()
+    {
+        if (Role != PlayRole.Bowling || aiSwung || Bat == null || Ball == null)
+        {
+            return;
+        }
+
+        if (Ball.transform.position.z < PitchDimensions.BatterCrease.z - 1.15f)
+        {
+            return;
+        }
+
+        aiSwung = true;
+        float quality = 0.62f;
+        ShotKind shot = Ball.transform.position.x > 0.18f ? ShotKind.Cut : Ball.transform.position.x < -0.18f ? ShotKind.Pull : ShotKind.Drive;
+        Bat.TrySwing(quality, 0.26f, shot);
+    }
+
+    void TickFielding()
+    {
+        if (Fielders != null && !string.IsNullOrEmpty(Fielders.Status))
+        {
+            StatusText = Fielders.Status;
+        }
+
+        if (Time.time - hitTime > 14f)
+        {
+            FinishDelivery(Ball.WasHit ? "Runs" : LastOutcome);
+        }
+    }
+
+    public void NotifyBoundary(int runs, string kind)
+    {
+        if (!BallInPlay)
+        {
+            return;
+        }
+
+        LastOutcome = kind;
+        if (Crowd != null)
+        {
+            if (runs == 6)
+            {
+                Crowd.ReactSix();
+            }
+            else
+            {
+                Crowd.ReactFour();
+            }
+        }
+
+        if (PresentationCamera != null)
+        {
+            PresentationCamera.PlayBoundary(runs == 6);
+        }
+
+        if (Celebration != null)
+        {
+            Celebration.AcknowledgeBoundary();
+        }
+
+        if (Scoreboard != null)
+        {
+            Scoreboard.ShowBanner(kind, 2.2f);
+        }
+
+        MatchEvents.RaiseBoundary(runs, kind);
+        FinishDelivery(kind);
     }
 
     void FinishDelivery(string outcome)
     {
-        if (!DeliveryLive)
+        if (!DeliveryLive && !BallInPlay)
         {
             return;
         }
 
         DeliveryLive = false;
+        BallInPlay = false;
         WaitingForNextBall = true;
         LastOutcome = outcome;
+        pendingOutcome = outcome;
+        if (Runners != null)
+        {
+            bool wicket = outcome == "Caught" || outcome == "Bowled" || outcome == "Run out";
+            if (wicket)
+            {
+                Runners.CancelRun();
+            }
+        }
+
+        if (Replay != null)
+        {
+            Replay.StopRecord();
+        }
+
+        if (BowlerWicket != null)
+        {
+            BowlerWicket.SetArmed(false);
+        }
+
+        if (Bowler != null && Role == PlayRole.Batting)
+        {
+            Bowler.CycleKind();
+        }
+        ApplyScore(outcome);
+        BeginPresentation(outcome);
+        if (InningsOver)
+        {
+            StatusText = "Innings over  " + ScoreText;
+            HelpText = "Harbor Kings finished on " + Runs + " for " + Wickets + ". Press R to play again.";
+            return;
+        }
+
         StatusText = outcome + "  —  Space to bowl again";
+        HelpText = OutcomeHelp(outcome);
+    }
+
+    void ApplyScore(string outcome)
+    {
+        BallsBowled++;
+        int scored = 0;
+        bool wicket = outcome == "Caught" || outcome == "Bowled" || outcome == "Run out";
+        if (outcome == "FOUR")
+        {
+            scored = 4;
+        }
+        else if (outcome == "SIX")
+        {
+            scored = 6;
+        }
+        else if (outcome == "No ball")
+        {
+            scored = 1;
+        }
+        else if (!wicket && (outcome.Contains("Timed") || outcome.Contains("Middled") || outcome.Contains("Edged") || outcome == "Returned" || outcome == "Runs"))
+        {
+            scored = 1;
+        }
+
+        Runs += scored;
+        if (wicket)
+        {
+            Wickets++;
+        }
+
+        if (Scoreboard != null)
+        {
+            string symbol = wicket ? "W" : outcome == "No ball" ? "nb" : scored.ToString();
+            string batterName = Scoreboard.Striker != null ? Scoreboard.Striker.Name : "Batter";
+            Scoreboard.RecordBall(symbol, scored, outcome != "No ball", wicket, outcome);
+            if (wicket)
+            {
+                MatchEvents.RaiseWicket(outcome, batterName);
+            }
+        }
+
+        if (Wickets >= 10 || BallsBowled >= 30 || (Scoreboard != null && Scoreboard.Wickets >= 10))
+        {
+            InningsOver = true;
+        }
+    }
+
+    void BeginPresentation(string outcome)
+    {
+        if (Phase1SelfTest.ShouldRun() || Phase1LoftTest.ShouldRun() || Phase2SelfTest.ShouldRun() || Phase3SelfTest.ShouldRun() || Phase4SelfTest.ShouldRun())
+        {
+            return;
+        }
+
+        bool notable = outcome == "FOUR" || outcome == "SIX" || outcome == "Bowled" || outcome == "Caught" || outcome == "Run out";
+        if (!notable)
+        {
+            if (Crowd != null)
+            {
+                Crowd.Ambient();
+            }
+
+            return;
+        }
+
+        PresentationBusy = true;
+        presentationUntil = Time.time + 3.2f;
+        if (outcome == "Bowled" || outcome == "Caught" || outcome == "Run out")
+        {
+            if (Crowd != null)
+            {
+                Crowd.ReactWicket();
+            }
+
+            if (PresentationCamera != null)
+            {
+                PresentationCamera.PlayWicket();
+            }
+
+            if (Celebration != null)
+            {
+                Celebration.CelebrateWicket();
+            }
+
+            if (Walk != null && BatterActor != null)
+            {
+                Walk.WalkOff(BatterActor);
+            }
+
+            if (Scoreboard != null)
+            {
+                Scoreboard.ShowBanner("WICKET", 2.4f);
+            }
+        }
+    }
+
+    void EndPresentation()
+    {
+        PresentationBusy = false;
+        if (PresentationCamera != null)
+        {
+            PresentationCamera.Restore();
+        }
+
+        if (Replay != null)
+        {
+            Replay.Skip();
+        }
+
+        if (Crowd != null)
+        {
+            Crowd.Ambient();
+        }
+
+        if ((pendingOutcome == "Bowled" || pendingOutcome == "Caught" || pendingOutcome == "Run out") && Scoreboard != null && !InningsOver)
+        {
+            BatterCard next = Scoreboard.BringNextBatter();
+            if (next != null && BatterActor != null)
+            {
+                BatterActor.gameObject.SetActive(true);
+                if (Walk != null)
+                {
+                    Walk.WalkIn(BatterActor, PitchDimensions.BatterCrease + new Vector3(-0.7f, 0f, 0.05f));
+                }
+
+                StatusText = next.Name + " is coming in";
+                HelpText = next.Name + "  batting " + next.Runs + "  SR " + next.StrikeRate.ToString("0.0");
+            }
+        }
+
+        if (Radar != null)
+        {
+            Radar.Show();
+        }
+    }
+
+    string BatterLine()
+    {
+        if (Scoreboard == null || Scoreboard.Striker == null)
+        {
+            return "";
+        }
+
+        BatterCard card = Scoreboard.Striker;
+        return card.Name + " " + card.Runs + " (" + card.Balls + ") SR " + card.StrikeRate.ToString("0");
+    }
+
+    void ResetInnings()
+    {
+        Runs = 0;
+        Wickets = 0;
+        BallsBowled = 0;
+        InningsOver = false;
+        PresentationBusy = false;
+        if (Scoreboard != null)
+        {
+            Scoreboard.BeginInnings(BuildOrder());
+        }
+    }
+
+    System.Collections.Generic.List<BatterCard> BuildOrder()
+    {
+        System.Collections.Generic.List<BatterCard> cards = new System.Collections.Generic.List<BatterCard>();
+        System.Collections.Generic.List<CatalogPlayer> players = PlayerCatalog.LoadTeam("harbor-kings");
+        int count = Mathf.Min(11, players.Count);
+        for (int i = 0; i < count; i++)
+        {
+            cards.Add(new BatterCard { Id = players[i].id, Name = players[i].displayName });
+        }
+
+        if (cards.Count == 0)
+        {
+            cards.Add(new BatterCard { Id = "hk-01", Name = "Elias Venn" });
+            cards.Add(new BatterCard { Id = "hk-02", Name = "Tomas Calder" });
+        }
+
+        return cards;
+    }
+
+    void ApplyRole()
+    {
+        if (BatterControl != null)
+        {
+            BatterControl.HumanControl = Role == PlayRole.Batting;
+        }
+
+        if (Bowler != null)
+        {
+            Bowler.HumanControl = Role == PlayRole.Bowling;
+        }
+
+        if (ShotDirection != null)
+        {
+            ShotDirection.HumanControl = Role == PlayRole.Batting;
+        }
+    }
+
+    string HelpForIdle()
+    {
+        if (Role == PlayRole.Bowling)
+        {
+            return "You are bowling. A/D sets line, W/S sets length, Q changes delivery type. Space bowls. B switches back to batting. C cycles cameras.";
+        }
+
+        return "You are batting. A/D moves on the crease. Arrow keys aim the shot. Ctrl is defensive, Shift is lofted. Space bowls or plays the shot. B switches to bowling. C cycles cameras. Esc skips a replay.";
+    }
+
+    static Vector3 ShotVelocity(ShotKind shot, float quality)
+    {
+        float power = Mathf.Lerp(7f, 26f, quality);
+        switch (shot)
+        {
+            case ShotKind.Defend:
+                return new Vector3(Mathf.Lerp(-1.2f, 1.2f, quality), 0.6f, -Mathf.Lerp(3.5f, 7f, quality));
+            case ShotKind.Pull:
+                return new Vector3(-Mathf.Lerp(8f, 18f, quality), Mathf.Lerp(2.2f, 5.4f, quality), -power * 0.35f);
+            case ShotKind.Cut:
+                return new Vector3(Mathf.Lerp(8f, 18f, quality), Mathf.Lerp(1.4f, 3.6f, quality), -power * 0.28f);
+            default:
+                return new Vector3(Mathf.Lerp(-6f, 4f, quality), Mathf.Lerp(2.5f, 7.5f, quality), -power);
+        }
+    }
+
+    static string ShotOutcome(ShotKind shot, float quality)
+    {
+        string name = shot.ToString();
+        if (quality > 0.82f)
+        {
+            return "Middled " + name.ToLowerInvariant();
+        }
+
+        if (quality > 0.45f)
+        {
+            return "Timed " + name.ToLowerInvariant();
+        }
+
+        return "Edged " + name.ToLowerInvariant();
+    }
+
+    string OutcomeHelp(string outcome)
+    {
+        switch (outcome)
+        {
+            case "Bowled":
+                return "The ball hit the stumps. That is out. Press Space for the next ball.";
+            case "Beaten":
+                return "The ball beat the bat and missed the stumps. Press Space for the next ball.";
+            case "Caught":
+                return "A fielder caught the ball before it bounced. That is out. Press Space for the next ball.";
+            case "Run out":
+                return "The throw broke the stumps while the batter was out of the crease. Press Space for the next ball.";
+            case "Returned":
+                return "The batter made the crease. Press Space for the next ball.";
+            case "Run out chance missed":
+                return "The throw missed the stumps. Press Space for the next ball.";
+            default:
+                return "Press Space for the next ball. B switches batting and bowling. C cycles cameras.";
+        }
+    }
+
+    static float DeliverySpeed(DeliveryKind kind, float length01)
+    {
+        switch (kind)
+        {
+            case DeliveryKind.Fast:
+                return 26.5f;
+            case DeliveryKind.OffSpin:
+            case DeliveryKind.LegSpin:
+                return 16.5f;
+            case DeliveryKind.Yorker:
+                return 24f;
+            case DeliveryKind.Bouncer:
+                return 25f;
+            default:
+                return Mathf.Lerp(18.5f, 22.5f, length01);
+        }
+    }
+
+    static float DeliveryLift(DeliveryKind kind)
+    {
+        switch (kind)
+        {
+            case DeliveryKind.Bouncer:
+                return 1.4f;
+            case DeliveryKind.Yorker:
+                return -1.1f;
+            case DeliveryKind.OffSpin:
+            case DeliveryKind.LegSpin:
+                return 0.4f;
+            default:
+                return -0.6f;
+        }
+    }
+
+    static Vector3 DeliverySpin(DeliveryKind kind)
+    {
+        switch (kind)
+        {
+            case DeliveryKind.OffSpin:
+                return new Vector3(4f, 22f, 0f);
+            case DeliveryKind.LegSpin:
+                return new Vector3(4f, -22f, 0f);
+            case DeliveryKind.Fast:
+                return new Vector3(10f, 1f, 6f);
+            default:
+                return new Vector3(18f, 2f, 0f);
+        }
     }
 
     static float ComputeTiming(float ballZ)
@@ -152,9 +825,24 @@ public class BallPrototypeDirector : MonoBehaviour
         return space || click || south;
     }
 
+    static bool WasSkipPressed()
+    {
+        Keyboard keyboard = Keyboard.current;
+        return keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
+    }
+
     static bool WasResetPressed()
     {
         Keyboard keyboard = Keyboard.current;
         return keyboard != null && keyboard.rKey.wasPressedThisFrame;
+    }
+
+    static bool WasRolePressed()
+    {
+        Keyboard keyboard = Keyboard.current;
+        Gamepad pad = Gamepad.current;
+        bool key = keyboard != null && keyboard.bKey.wasPressedThisFrame;
+        bool select = pad != null && pad.selectButton.wasPressedThisFrame;
+        return key || select;
     }
 }

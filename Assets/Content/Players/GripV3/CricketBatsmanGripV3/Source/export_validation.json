@@ -1,0 +1,143 @@
+{
+  "Batting_Idle": {
+    "max_right_grip_error_m": 1e-06,
+    "max_left_grip_error_m_when_held": 1e-06,
+    "max_wrist_target_error_m": 1e-06,
+    "max_spacing_error_m": 0.0,
+    "import_success": true,
+    "bone_count": 57,
+    "take_name": "Batsman_Rig|Batting_Idle",
+    "fbx_frame_range": [
+      2.0,
+      62.0
+    ],
+    "sampled_joint_position_error_m": 1e-06,
+    "sample_motion_m": 0.03646,
+    "loop_seam_error_m": 0.0
+  },
+  "Straight_Drive": {
+    "max_right_grip_error_m": 1e-06,
+    "max_left_grip_error_m_when_held": 1e-06,
+    "max_wrist_target_error_m": 2e-06,
+    "max_spacing_error_m": 0.0,
+    "import_success": true,
+    "bone_count": 57,
+    "take_name": "Batsman_Rig|Straight_Drive",
+    "fbx_frame_range": [
+      2.0,
+      56.0
+    ],
+    "sampled_joint_position_error_m": 1e-06,
+    "sample_motion_m": 0.4722,
+    "loop_seam_error_m": null
+  },
+  "Cover_Drive": {
+    "max_right_grip_error_m": 1e-06,
+    "max_left_grip_error_m_when_held": 1e-06,
+    "max_wrist_target_error_m": 1e-06,
+    "max_spacing_error_m": 0.0,
+    "import_success": true,
+    "bone_count": 57,
+    "take_name": "Batsman_Rig|Cover_Drive",
+    "fbx_frame_range": [
+      2.0,
+      56.0
+    ],
+    "sampled_joint_position_error_m": 1e-06,
+    "sample_motion_m": 0.40406,
+    "loop_seam_error_m": null
+  },
+  "Pull_Shot": {
+    "max_right_grip_error_m": 2e-06,
+    "max_left_grip_error_m_when_held": 1e-06,
+    "max_wrist_target_error_m": 1e-06,
+    "max_spacing_error_m": 0.0,
+    "import_success": true,
+    "bone_count": 57,
+    "take_name": "Batsman_Rig|Pull_Shot",
+    "fbx_frame_range": [
+      2.0,
+      54.0
+    ],
+    "sampled_joint_position_error_m": 2e-06,
+    "sample_motion_m": 0.71322,
+    "loop_seam_error_m": null
+  },
+  "Lofted_Cover_Drive": {
+    "max_right_grip_error_m": 1e-06,
+    "max_left_grip_error_m_when_held": 1e-06,
+    "max_wrist_target_error_m": 1e-06,
+    "max_spacing_error_m": 0.0,
+    "import_success": true,
+    "bone_count": 57,
+    "take_name": "Batsman_Rig|Lofted_Cover_Drive",
+    "fbx_frame_range": [
+      2.0,
+      59.0
+    ],
+    "sampled_joint_position_error_m": 1e-06,
+    "sample_motion_m": 0.49337,
+    "loop_seam_error_m": null
+  },
+  "Walk_With_Bat": {
+    "max_right_grip_error_m": 1e-06,
+    "max_left_grip_error_m_when_held": 0,
+    "max_wrist_target_error_m": 3e-06,
+    "max_spacing_error_m": 0.0,
+    "import_success": true,
+    "bone_count": 57,
+    "take_name": "Batsman_Rig|Walk_With_Bat",
+    "fbx_frame_range": [
+      2.0,
+      42.0
+    ],
+    "sampled_joint_position_error_m": 2e-06,
+    "sample_motion_m": 0.63542,
+    "loop_seam_error_m": 0.0
+  },
+  "Grip_Reference_Raised": {
+    "max_right_grip_error_m": 0.0,
+    "max_left_grip_error_m_when_held": 0.0,
+    "max_wrist_target_error_m": 1e-06,
+    "max_spacing_error_m": 0.0,
+    "import_success": true,
+    "bone_count": 57,
+    "take_name": "Batsman_Rig|Grip_Reference_Raised",
+    "fbx_frame_range": [
+      2.0,
+      32.0
+    ],
+    "sampled_joint_position_error_m": 0.0,
+    "sample_motion_m": 0.0,
+    "loop_seam_error_m": 0.0
+  },
+  "Combined": {
+    "import_success": true,
+    "bone_count": 57,
+    "skinned_meshes": 6,
+    "takes": [
+      "Batsman_Rig|Batsman_Rig|Batting_Idle",
+      "Batsman_Rig|Batsman_Rig|Cover_Drive",
+      "Batsman_Rig|Batsman_Rig|Grip_Reference_Raised",
+      "Batsman_Rig|Batsman_Rig|Lofted_Cover_Drive",
+      "Batsman_Rig|Batsman_Rig|Pull_Shot",
+      "Batsman_Rig|Batsman_Rig|Straight_Drive",
+      "Batsman_Rig|Batsman_Rig|Walk_With_Bat"
+    ],
+    "take_count": 7
+  },
+  "Models/CricketBatsman_GripV3.fbx": {
+    "mesh_count": 6,
+    "bone_count": 57,
+    "triangle_count": 120002,
+    "bad_weight_vertices": 0,
+    "bat_rigid_weight": true
+  },
+  "Models/CricketBatsman_Mobile_GripV3.fbx": {
+    "mesh_count": 6,
+    "bone_count": 57,
+    "triangle_count": 54274,
+    "bad_weight_vertices": 0,
+    "bat_rigid_weight": true
+  }
+}

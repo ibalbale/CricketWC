@@ -1,0 +1,7 @@
+{
+  "original_humanoid_bones": 52,
+  "max_core_bind_matrix_difference": 0,
+  "combined_samples": 25,
+  "max_combined_grip_or_wrist_error_m": 1e-06,
+  "combined_bat_rigid_weight": true
+}

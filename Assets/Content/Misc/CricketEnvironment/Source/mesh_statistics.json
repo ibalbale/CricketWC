@@ -1,0 +1,39 @@
+{
+  "Ground": {
+    "objects": 3,
+    "triangles": 2292
+  },
+  "Pitch": {
+    "objects": 4,
+    "triangles": 24
+  },
+  "Boundary": {
+    "objects": 1,
+    "triangles": 7200
+  },
+  "Wicket": {
+    "objects": 5,
+    "triangles": 1036
+  },
+  "Stadium": {
+    "objects": 39,
+    "triangles": 412256
+  },
+  "MobileSeats": {
+    "objects": 1,
+    "triangles": 23040
+  },
+  "Complete": {
+    "objects": 57,
+    "triangles": 423844
+  },
+  "Mobile": {
+    "objects": 42,
+    "triangles": 109604
+  },
+  "StadiumMobile": {
+    "objects": 24,
+    "triangles": 98016
+  },
+  "seat_anchors": 16864
+}
