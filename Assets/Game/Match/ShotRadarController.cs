@@ -76,7 +76,12 @@ public class ShotRadarController : MonoBehaviour
         transform.rotation = Quaternion.Euler(0f, shownYaw, 0f);
         Color color = IntentColor(Direction.Intent);
         color.a = SectorOpacity;
-        meshRenderer.sharedMaterial.color = color;
+        Material material = meshRenderer.sharedMaterial;
+        material.color = color;
+        if (material.HasProperty("_BaseColor"))
+        {
+            material.SetColor("_BaseColor", color);
+        }
     }
 
     void OnDestroy()

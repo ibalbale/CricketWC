@@ -16,6 +16,10 @@ public sealed class V11BatterMotion : MonoBehaviour
     string pending;
     float pendingDuration;
     public bool Ready { get; private set; }
+    public float NormalizedTime { get; private set; }
+    public float ActiveLength { get; private set; }
+    public bool ShotPlaying => shot;
+    public const float ContactPhase = 0.53f;
 
     public bool Initialize(AnimationClip[] imported)
     {
@@ -68,12 +72,24 @@ public sealed class V11BatterMotion : MonoBehaviour
         StartClip(ClipFor(direction, intent), "shot", false, duration);
     }
 
+    public float LengthFor(ShotDirection direction, ShotIntent intent)
+    {
+        AnimationClip clip;
+        if (clips.TryGetValue(ClipFor(direction, intent), out clip) && clip != null)
+        {
+            return Mathf.Max(0.2f, clip.length);
+        }
+
+        return 1.8f;
+    }
+
     public static string ClipFor(ShotDirection direction, ShotIntent intent)
     {
         if (intent == ShotIntent.Defensive) return "V11_Forward_Defensive";
         if (intent == ShotIntent.Lofted)
         {
-            if (direction == ShotDirection.PullShot || direction == ShotDirection.LegGlance) return "V11_Hook_Shot";
+            if (direction == ShotDirection.PullShot) return "V11_Hook_Shot";
+            if (direction == ShotDirection.LegGlance) return "V11_Sweep_Shot";
             if (direction == ShotDirection.CoverDrive || direction == ShotDirection.ExtraCoverDrive) return "V11_Lofted_Cover_Drive";
             if (direction == ShotDirection.OnDrive) return "V11_On_Drive";
             if (direction == ShotDirection.SquareCut || direction == ShotDirection.LateCut) return "V11_Square_Cut";
@@ -98,7 +114,9 @@ public sealed class V11BatterMotion : MonoBehaviour
         state = next;
         loop = repeat;
         started = Time.time;
-        seconds = duration > 0f ? duration : Mathf.Max(0.1f, active.length);
+        ActiveLength = Mathf.Max(0.1f, active.length);
+        seconds = shot ? ActiveLength : (duration > 0f ? duration : ActiveLength);
+        NormalizedTime = 0f;
         Sample(0f);
     }
 
@@ -106,13 +124,19 @@ public sealed class V11BatterMotion : MonoBehaviour
     {
         if (!Ready || active == null) return;
         float elapsed = Mathf.Max(0f, Time.time - started);
-        if (state == "stance" || state == "idle") return;
-        if (loop)
+        if (state == "stance" || state == "idle")
         {
-            Sample(Mathf.Repeat(elapsed / seconds, 1f));
+            NormalizedTime = 0f;
             return;
         }
-        Sample(Mathf.Clamp01(elapsed / seconds));
+        if (loop)
+        {
+            NormalizedTime = Mathf.Repeat(elapsed / seconds, 1f);
+            Sample(NormalizedTime);
+            return;
+        }
+        NormalizedTime = Mathf.Clamp01(elapsed / seconds);
+        Sample(NormalizedTime);
         if (elapsed < seconds) return;
         string next = pending ?? "stance";
         float duration = pendingDuration;

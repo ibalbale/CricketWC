@@ -29,6 +29,7 @@ public class ShotDirectionController : MonoBehaviour
     public Vector3 WorldDirection { get; private set; } = Vector3.back;
     public float YawDegrees { get; private set; } = 180f;
     public bool HasAim { get; private set; } = true;
+    public bool Locked { get; set; }
 
     public void ResetAim()
     {
@@ -40,7 +41,7 @@ public class ShotDirectionController : MonoBehaviour
 
     void Update()
     {
-        if (!HumanControl)
+        if (!HumanControl || Locked)
         {
             return;
         }

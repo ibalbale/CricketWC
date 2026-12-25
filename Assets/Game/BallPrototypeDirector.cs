@@ -80,6 +80,7 @@ public class BallPrototypeDirector : MonoBehaviour
         ApplyRole();
         if (ShotDirection != null)
         {
+            ShotDirection.Locked = false;
             ShotDirection.ResetAim();
             ShotDirection.HumanControl = Role == PlayRole.Batting;
         }
@@ -213,6 +214,7 @@ public class BallPrototypeDirector : MonoBehaviour
 
         if (ShotDirection != null)
         {
+            ShotDirection.Locked = false;
             ShotDirection.ResetAim();
             ShotDirection.HumanControl = Role == PlayRole.Batting;
         }
@@ -279,7 +281,17 @@ public class BallPrototypeDirector : MonoBehaviour
 
     public void NotifyBatContact(CricketBall ball, float quality)
     {
+        NotifyBatContact(ball, quality, BatContactKind.Middle);
+    }
+
+    public void NotifyBatContact(CricketBall ball, float quality, BatContactKind contactKind)
+    {
         if (!DeliveryLive || ball.WasHit)
+        {
+            return;
+        }
+
+        if (contactKind == BatContactKind.Miss)
         {
             return;
         }
@@ -292,6 +304,10 @@ public class BallPrototypeDirector : MonoBehaviour
         }
 
         float contact = Mathf.Clamp01(quality * Mathf.Lerp(0.45f, 1f, align));
+        if (contactKind == BatContactKind.Edge)
+        {
+            contact *= 0.62f;
+        }
         Vector3 velocity = ShotVelocity(shot, contact);
         if (Batting != null && ShotDirection != null)
         {
@@ -398,6 +414,7 @@ public class BallPrototypeDirector : MonoBehaviour
             }
             ShotKind selected = ShotDirectionController.ToLegacy(ShotDirection.Direction, ShotDirection.Intent);
             BatterControl.SelectShot(selected);
+            ShotDirection.Locked = true;
             Bat.TrySwing(Mathf.Clamp01(quality), Bat.SwingSeconds, selected, ShotDirection.Direction,
                 ShotDirection.Intent, ShotDirection.WorldDirection);
         }
@@ -423,7 +440,11 @@ public class BallPrototypeDirector : MonoBehaviour
         ShotKind shot = Ball.transform.position.x > 0.18f ? ShotKind.Cut : Ball.transform.position.x < -0.18f ? ShotKind.Pull : ShotKind.Drive;
         global::ShotDirection aiDirection = shot == ShotKind.Cut ? global::ShotDirection.SquareCut :
             shot == ShotKind.Pull ? global::ShotDirection.PullShot : global::ShotDirection.StraightDrive;
-        if (ShotDirection != null) ShotDirection.SetDirection(aiDirection, ShotIntent.Ground, ShotDirection.LeftHanded);
+        if (ShotDirection != null)
+        {
+            ShotDirection.SetDirection(aiDirection, ShotIntent.Ground, ShotDirection.LeftHanded);
+            ShotDirection.Locked = true;
+        }
         Vector3 aim = ShotDirection != null ? ShotDirection.WorldDirection : Vector3.back;
         Bat.TrySwing(quality, Bat.SwingSeconds, shot, aiDirection, ShotIntent.Ground, aim);
     }
@@ -493,6 +514,7 @@ public class BallPrototypeDirector : MonoBehaviour
         LastOutcome = outcome;
         pendingOutcome = outcome;
         if (Radar != null) Radar.Hide();
+        if (ShotDirection != null) ShotDirection.Locked = false;
         if (Runners != null)
         {
             // Stop further movement once the score has been determined.
@@ -865,7 +887,11 @@ public class BallPrototypeDirector : MonoBehaviour
         float speed = Mathf.Max(1f, Ball.Body.linearVelocity.z);
         float contactZ = PitchDimensions.BatterCrease.z + 0.35f;
         float untilContact = (contactZ - Ball.transform.position.z) / speed;
-        float lead = Bat.SwingSeconds * 0.46f;
+        V11BatterMotion motion = Bat.Animation != null ? Bat.Animation.GetComponent<V11BatterMotion>() : null;
+        float swing = motion != null && motion.Ready && ShotDirection != null
+            ? motion.LengthFor(ShotDirection.Direction, ShotDirection.Intent)
+            : Bat.SwingSeconds;
+        float lead = swing * V11BatterMotion.ContactPhase;
         return Mathf.Clamp01(0.5f + (lead - untilContact) / 0.54f);
     }
 
