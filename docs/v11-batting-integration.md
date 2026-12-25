@@ -10,9 +10,9 @@ the rig; do not add a second bat, legacy IK or BatGripController to it. The
 right-handed rig is selected for right-handed batters; left-handed players
 retain the legacy model pending a separately verified mirror.
 
-The FBX is delivered separately because this repository requires Git LFS for
-binary assets. After import, commit both the FBX (through LFS) and generated
-.meta on this feature branch, not main.
+The approved FBX is stored at `Assets/Resources/GripV11/CricketBatsman_V11_Gameplay.fbx`
+through Git LFS, with its generated `.meta`. Keep this asset on the feature
+branch until the match has been tested.
 
 ## Playtest
 
