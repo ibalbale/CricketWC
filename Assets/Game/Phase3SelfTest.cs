@@ -10,6 +10,7 @@ public class Phase3SelfTest : MonoBehaviour
     float startTime;
     bool finished;
     bool dove;
+    bool swung;
 
     public static bool ShouldRun()
     {
@@ -41,8 +42,9 @@ public class Phase3SelfTest : MonoBehaviour
             return;
         }
 
-        if (Director != null && Director.Ball != null && Director.DeliveryLive && Director.Bat != null && Director.Ball.transform.position.z >= PitchDimensions.BatterCrease.z - 1.15f)
+        if (!swung && Director != null && Director.Ball != null && Director.DeliveryLive && Director.Bat != null && Director.Timing01 >= 0.46f)
         {
+            swung = true;
             Director.Bat.TrySwing(1f, 0.28f, ShotKind.Drive);
         }
 

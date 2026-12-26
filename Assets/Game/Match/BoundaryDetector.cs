@@ -44,7 +44,7 @@ public class BoundaryDetector : MonoBehaviour
         Vector3 current = Ball.transform.position;
         if (UseEllipse ? CrossedEllipse(previous, current, RadiusX, RadiusZ) : CrossedRope(previous, current, Radius))
         {
-            bool six = !Ball.HasBouncedAfterHit;
+            bool six = !Ball.HasBouncedAfterHit && !Ball.ThrownByFielder;
             scored = true;
             armed = false;
             Director.NotifyBoundary(six ? 6 : 4, six ? "SIX" : "FOUR");

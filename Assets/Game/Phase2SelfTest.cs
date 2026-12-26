@@ -40,8 +40,9 @@ public class Phase2SelfTest : MonoBehaviour
         Director.SetRole(PlayRole.Batting);
         if (Director.BatterControl != null)
         {
+            float startX = Director.BatterControl.Batter.position.x;
             Director.BatterControl.Nudge(0.45f);
-            moved = Mathf.Abs(Director.BatterControl.Batter.position.x - (PitchDimensions.BatterCrease.x - 0.7f)) > 0.2f;
+            moved = Mathf.Abs(Director.BatterControl.Batter.position.x - startX) > 0.2f;
         }
 
         if (Director.Bowler != null)
@@ -49,7 +50,10 @@ public class Phase2SelfTest : MonoBehaviour
             Director.Bowler.SetAim(0.92f, 0.8f);
         }
 
+        float expectedX = Director.BatterControl != null ? Director.BatterControl.StanceX : 0f;
         Director.BowlNext();
+        if (Director.BatterControl != null)
+            moved &= Mathf.Abs(Director.BatterControl.Batter.position.x - expectedX) < 0.01f;
     }
 
     void Update()
@@ -98,7 +102,7 @@ public class Phase2SelfTest : MonoBehaviour
             return;
         }
 
-        if (Director.Ball.transform.position.z < PitchDimensions.BatterCrease.z - 1.15f)
+        if (Director.Timing01 < 0.46f)
         {
             return;
         }

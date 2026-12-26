@@ -33,7 +33,7 @@ public class GreyboxBootstrap : MonoBehaviour
         Material grassMat = MakeMaterial(new Color(0.18f, 0.42f, 0.18f));
         Material creaseMat = MakeMaterial(new Color(0.92f, 0.92f, 0.88f));
         Material stumpMat = MakeMaterial(new Color(0.86f, 0.74f, 0.42f));
-        Material ballMat = MakeMaterial(new Color(1f, 0.95f, 0.2f), new Color(1.4f, 1.15f, 0.15f));
+        Material ballMat = MakeMaterial(new Color(0.98f, 0.96f, 0.88f));
         Material batBladeMat = MakeMaterial(new Color(0.93f, 0.78f, 0.42f));
         Material batHandleMat = MakeMaterial(new Color(0.18f, 0.12f, 0.08f));
         Material shadowMat = MakeMaterial(new Color(0.05f, 0.05f, 0.05f, 0.85f));
@@ -43,7 +43,7 @@ public class GreyboxBootstrap : MonoBehaviour
         BoxCollider groundBox = ground.AddComponent<BoxCollider>();
         groundBox.size = new Vector3(220f, 2f, 220f);
         ground.AddComponent<PitchSurface>();
-        SetBounce(ground, 0.28f, 0.82f);
+        SetBounce(ground, 0.28f, 0.24f);
 
         bool venueLoaded = StrikeParkVenue.Build();
         if (!venueLoaded)
@@ -135,6 +135,12 @@ public class GreyboxBootstrap : MonoBehaviour
 
         BatterControl batterControl = gameObject.AddComponent<BatterControl>();
         batterControl.Batter = batter.transform;
+        // Align the default straight-drive contact point with the bowling
+        // line; A/D remains fully adjustable by the player from there.
+        V11BatterMotion motion = batterModel.GetComponent<V11BatterMotion>();
+        if (motion != null && motion.TryGetContactCenter(ShotDirection.StraightDrive, ShotIntent.Ground, out Vector3 contactCenter))
+            batterControl.DefaultX = Mathf.Clamp(batter.transform.position.x - contactCenter.x, batterControl.MinX, batterControl.MaxX);
+        batterControl.ResetChosenPosition();
 
         GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         marker.name = "BowlMarker";
@@ -149,7 +155,19 @@ public class GreyboxBootstrap : MonoBehaviour
         CatalogPlayer keeperPlayer = falcons.Count > 5 ? falcons[5] : null;
         GameObject bowlerActor = CricketPlayerFactory.Spawn("Bowler", PitchDimensions.BowlerRelease + new Vector3(0f, -2.15f, -1.4f), CricketRole.Bowler, bowlerPlayer, 9, falconMaroon, falconCream, null);
         CricketPlayerFactory.Spawn("Keeper", PitchDimensions.BatterStumps + new Vector3(0f, 0f, 1.6f), CricketRole.Keeper, keeperPlayer, 6, falconMaroon, falconCream, null);
-        GameObject nonStriker = CricketPlayerFactory.Spawn("NonStriker", PitchDimensions.BowlerStumps + new Vector3(-1.4f, 0f, 0.4f), CricketRole.Batter, partner, 2, kingsTeal, kingsGold, null);
+        GameObject nonStriker = CricketPlayerFactory.Spawn("NonStriker", PitchDimensions.BowlerStumps + new Vector3(-1.4f, 0f, 0.4f), CricketRole.Batter, partner, 2, kingsTeal, kingsGold, null, true);
+        var reservePose = nonStriker.GetComponentInChildren<CricketPlayerAnimationController>();
+        if (reservePose != null && reservePose.HasRolePose)
+        {
+            Transform supportBat = CreateBat(nonStriker.transform, batBladeMat, batHandleMat);
+            supportBat.name = "NonStrikerSupportBat";
+            // Use a true-sized handle for the one-handed glove wrap.
+            supportBat.Find("Handle").localScale = new Vector3(.036f, .16f, .036f);
+            supportBat.Find("Blade").localScale = new Vector3(.11f, .62f, .038f);
+            supportBat.Find("Toe").localScale = new Vector3(.105f, .06f, .035f);
+            supportBat.gameObject.SetActive(false); // shown only once the grip is positioned
+            reservePose.SupportBat = supportBat;
+        }
 
         BatterRun runners = gameObject.AddComponent<BatterRun>();
         runners.Batter = batter.transform;
@@ -163,20 +181,20 @@ public class GreyboxBootstrap : MonoBehaviour
         GameObject ballObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         ballObject.name = "Ball";
         ballObject.transform.position = PitchDimensions.BowlerRelease;
-        ballObject.transform.localScale = Vector3.one * 0.24f;
+        ballObject.transform.localScale = Vector3.one * (PitchDimensions.BallRadius * 2f);
         ballObject.GetComponent<Renderer>().sharedMaterial = ballMat;
         Rigidbody body = ballObject.AddComponent<Rigidbody>();
         body.mass = 0.16f;
         CricketBall ball = ballObject.AddComponent<CricketBall>();
         TrailRenderer trail = ballObject.AddComponent<TrailRenderer>();
-        trail.time = 0.85f;
-        trail.startWidth = 0.2f;
-        trail.endWidth = 0.05f;
-        trail.material = MakeMaterial(new Color(1f, 0.92f, 0.15f), new Color(1.6f, 1.3f, 0.1f));
+        trail.time = 0.28f;
+        trail.startWidth = 0.045f;
+        trail.endWidth = 0.01f;
+        trail.material = MakeMaterial(new Color(0.95f, 0.9f, 0.62f));
 
         GameObject shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         shadow.name = "BallShadow";
-        shadow.transform.localScale = new Vector3(0.36f, 0.012f, 0.36f);
+        shadow.transform.localScale = new Vector3(0.12f, 0.012f, 0.12f);
         shadow.GetComponent<Renderer>().sharedMaterial = shadowMat;
         DestroyNow(shadow.GetComponent<Collider>());
 
@@ -234,9 +252,14 @@ public class GreyboxBootstrap : MonoBehaviour
         director.BowlerWicket = bowlerWicket;
         director.BatterActor = batter.transform;
         director.BowlerActor = bowlerActor.transform;
+        batterControl.Director = director;
+        cameras.Director = director;
+        follow.Director = director;
+        follow.Batter = batter.transform;
+        tracker.Director = director;
 
         ShotDirectionController shotDirection = gameObject.AddComponent<ShotDirectionController>();
-        shotDirection.LeftHanded = striker != null && striker.battingHand == "left";
+        shotDirection.LeftHanded = motion == null && striker != null && striker.battingHand == "left";
         director.ShotDirection = shotDirection;
 
         GameObject radarObject = new GameObject("ShotRadar");
@@ -290,6 +313,7 @@ public class GreyboxBootstrap : MonoBehaviour
         PlayerCelebrationController celebration = gameObject.AddComponent<PlayerCelebrationController>();
         celebration.Animation = batterModel.GetComponent<CricketPlayerAnimationController>();
         celebration.Bowler = bowlerActor.transform;
+        celebration.Fielders = System.Array.ConvertAll(pack.Fielders, f => f != null ? f.transform : null);
         director.Celebration = celebration;
 
         ballObject.AddComponent<BallPhysicsController>().Ball = ball;

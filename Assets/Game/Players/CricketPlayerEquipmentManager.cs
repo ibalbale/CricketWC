@@ -20,13 +20,14 @@ public class CricketPlayerEquipmentManager : MonoBehaviour
         bool batter = role == CricketRole.Batter;
         bool keeper = role == CricketRole.Keeper;
         SetMesh("Equipment_Helmet", batter || (keeper && keeperHelmet));
-        SetMesh("Equipment_Gloves", batter);
+        SetMesh("Equipment_Gloves", batter || keeper);
         SetMesh("Equipment_Pads", batter || keeper);
-        SetMesh("Equipment_Bat", false);
+        bool bakedBat = batter && GetComponent<V11BatterMotion>() != null;
+        SetMesh("Equipment_Bat", bakedBat);
         SetMesh("Equipment_Helmet_Mobile", batter || (keeper && keeperHelmet));
-        SetMesh("Equipment_Gloves_Mobile", batter);
+        SetMesh("Equipment_Gloves_Mobile", batter || keeper);
         SetMesh("Equipment_Pads_Mobile", batter || keeper);
-        SetMesh("Equipment_Bat_Mobile", false);
+        SetMesh("Equipment_Bat_Mobile", bakedBat);
         EnsureKeeperGear(keeper);
     }
 
@@ -50,32 +51,13 @@ public class CricketPlayerEquipmentManager : MonoBehaviour
 
     void EnsureKeeperGear(bool keeper)
     {
-        Transform existing = transform.Find("KeeperGloves");
-        if (!keeper)
+        // Use the imported glove mesh; the old cyan cube at the waist was
+        // placeholder equipment and never represented a hand or ball.
+        Transform placeholder = transform.Find("KeeperGloves");
+        if (placeholder != null)
         {
-            if (existing != null)
-            {
-                existing.gameObject.SetActive(false);
-            }
-
-            return;
-        }
-
-        if (existing != null)
-        {
-            existing.gameObject.SetActive(true);
-            return;
-        }
-
-        GameObject gloves = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        gloves.name = "KeeperGloves";
-        gloves.transform.SetParent(transform, false);
-        gloves.transform.localPosition = new Vector3(0.22f, 0.95f, 0.12f);
-        gloves.transform.localScale = new Vector3(0.16f, 0.08f, 0.18f);
-        Collider collider = gloves.GetComponent<Collider>();
-        if (collider != null)
-        {
-            Destroy(collider);
+            placeholder.gameObject.SetActive(false);
+            Destroy(placeholder.gameObject);
         }
     }
 }

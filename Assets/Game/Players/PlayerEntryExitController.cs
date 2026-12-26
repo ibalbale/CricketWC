@@ -9,12 +9,17 @@ public class PlayerEntryExitController : MonoBehaviour
 
     Vector3 goal;
     bool moving;
+    Quaternion arrivalFacing;
     bool leaving;
+    float reactionUntil;
+    bool walkPlaying;
+    public bool Leaving => moving && leaving;
+    public bool Reacting => Leaving && Time.time < reactionUntil;
 
     public bool Busy => moving;
     public bool Arrived => !moving;
 
-    public void WalkIn(Transform actor, Vector3 crease)
+    public void WalkIn(Transform actor, Vector3 crease, Quaternion? facing = null)
     {
         Actor = actor;
         if (Actor == null)
@@ -22,16 +27,18 @@ public class PlayerEntryExitController : MonoBehaviour
             return;
         }
 
+        Animation = Actor.GetComponentInChildren<CricketPlayerAnimationController>(true);
+        arrivalFacing = facing ?? Quaternion.identity;
         Actor.gameObject.SetActive(true);
         Actor.position = new Vector3(Pavilion.x, 0f, Pavilion.z);
         goal = new Vector3(crease.x, 0f, crease.z);
         moving = true;
         leaving = false;
-        Face(goal);
-        if (Animation != null)
-        {
-            Animation.Play("walk", 8f);
-        }
+        Face(goal, true);
+        // The actor is recycled after reaching the pavilion; a fresh entry
+        // must not resume the previous walk cycle or inherit its pose.
+        if (Animation != null) Animation.Play("stance", 0.1f);
+        BeginWalk();
     }
 
     public void WalkOff(Transform actor)
@@ -42,10 +49,12 @@ public class PlayerEntryExitController : MonoBehaviour
             return;
         }
 
+        Animation = Actor.GetComponentInChildren<CricketPlayerAnimationController>(true);
         goal = new Vector3(Pavilion.x, 0f, Pavilion.z);
         moving = true;
         leaving = true;
-        Face(goal);
+        walkPlaying = false;
+        reactionUntil = Time.time + 1.2f;
         if (Animation != null)
         {
             Animation.Play("disappointed", 1.2f);
@@ -57,11 +66,13 @@ public class PlayerEntryExitController : MonoBehaviour
         Actor = actor;
         moving = false;
         leaving = false;
+        walkPlaying = false;
         if (Actor == null)
         {
             return;
         }
 
+        Animation = Actor.GetComponentInChildren<CricketPlayerAnimationController>(true);
         Actor.gameObject.SetActive(true);
         Actor.position = new Vector3(crease.x, 0f, crease.z);
         Actor.rotation = Quaternion.identity;
@@ -78,25 +89,25 @@ public class PlayerEntryExitController : MonoBehaviour
             return;
         }
 
+        if (leaving && Time.time < reactionUntil) return;
+        if (!walkPlaying) BeginWalk();
+        Face(goal);
         Vector3 next = Vector3.MoveTowards(Actor.position, goal, Speed * Time.deltaTime);
         next.y = 0f;
         Actor.position = next;
-        Face(goal);
-        if (Animation != null)
-        {
-            Animation.Play("walk", 0.3f);
-        }
 
         if (Vector3.Distance(Actor.position, goal) < 0.2f)
         {
             moving = false;
+            walkPlaying = false;
             if (leaving)
             {
                 Actor.gameObject.SetActive(false);
             }
             else
             {
-                Actor.rotation = Quaternion.identity;
+                Actor.position = goal;
+                Actor.rotation = arrivalFacing;
                 if (Animation != null)
                 {
                     Animation.Play("stance", 0.2f);
@@ -105,13 +116,25 @@ public class PlayerEntryExitController : MonoBehaviour
         }
     }
 
-    void Face(Vector3 target)
+    void BeginWalk()
+    {
+        walkPlaying = true;
+        if (Animation != null) Animation.Play("walk", 1.3f);
+    }
+
+    void Face(Vector3 target, bool snap = false)
     {
         Vector3 look = target - Actor.position;
         look.y = 0f;
         if (look.sqrMagnitude > 0.01f)
         {
-            Actor.rotation = Quaternion.Slerp(Actor.rotation, Quaternion.LookRotation(look), 8f * Time.deltaTime);
+            // The striker is a wrapper whose child model is reversed,
+            // while the directly spawned non-striker has its own orientation.
+            Vector3 forward = Actor.GetComponent<CricketPlayerController>() != null ? look : -look;
+            Quaternion rotation = Quaternion.LookRotation(forward);
+            if (Animation != null && Animation.NonStriker && Animation.HasRolePose)
+                rotation = Quaternion.FromToRotation(Animation.ModelForward, look.normalized) * Actor.rotation;
+            Actor.rotation = snap ? rotation : Quaternion.Slerp(Actor.rotation, rotation, 1f - Mathf.Exp(-8f * Time.deltaTime));
         }
     }
 }

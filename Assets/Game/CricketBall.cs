@@ -36,15 +36,35 @@ public class CricketBall : MonoBehaviour
         BounceCount = 0;
         transform.SetParent(null, true);
         Body.isKinematic = false;
+        Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        if (sphere != null) sphere.enabled = true;
         Body.position = position;
         transform.position = position;
         Body.linearVelocity = Vector3.zero;
         Body.angularVelocity = Vector3.zero;
         Physics.SyncTransforms();
+        if (trail == null) trail = GetComponent<TrailRenderer>();
         if (trail != null)
         {
             trail.Clear();
+            trail.emitting = true;
         }
+    }
+
+    public void FreezeDeadBall()
+    {
+        IsHeld = false;
+        transform.SetParent(null, true);
+        if (!Body.isKinematic)
+        {
+            Body.linearVelocity = Vector3.zero;
+            Body.angularVelocity = Vector3.zero;
+        }
+        Body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+        Body.isKinematic = true;
+        if (sphere != null) sphere.enabled = false;
+        if (trail == null) trail = GetComponent<TrailRenderer>();
+        if (trail != null) { trail.emitting = false; trail.Clear(); }
     }
 
     public void Bowl(Vector3 velocity, Vector3 spin)
@@ -80,6 +100,7 @@ public class CricketBall : MonoBehaviour
     {
         IsHeld = false;
         ThrownByFielder = true;
+        HasBounced = false;
         transform.SetParent(null, true);
         Body.isKinematic = false;
         Body.linearVelocity = velocity;
@@ -96,14 +117,16 @@ public class CricketBall : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (IsHeld || Body == null || Body.isKinematic || !HasBouncedAfterHit)
+        if (IsHeld || Body == null || Body.isKinematic || !HasBouncedAfterHit || ThrownByFielder || transform.position.y > PitchDimensions.BallRadius + 0.12f)
         {
             return;
         }
 
         Vector3 velocity = Body.linearVelocity;
-        velocity.x *= 0.978f;
-        velocity.z *= 0.978f;
+        Vector3 flat = new Vector3(velocity.x, 0f, velocity.z);
+        flat = Vector3.MoveTowards(flat, Vector3.zero, 2.2f * Time.fixedDeltaTime);
+        velocity.x = flat.x;
+        velocity.z = flat.z;
         Body.linearVelocity = velocity;
     }
 

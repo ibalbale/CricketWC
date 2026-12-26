@@ -50,13 +50,19 @@ public static class PlayerCatalog
     public static List<CatalogPlayer> LoadTeam(string teamId)
     {
         List<CatalogPlayer> result = new List<CatalogPlayer>();
-        string path = Path.Combine(Application.dataPath, "Content", "Identities", "players.json");
-        if (!File.Exists(path))
+        // Resources are included in desktop and mobile player builds.
+        // The old authoring path is only a compatibility fallback.
+        TextAsset roster = Resources.Load<TextAsset>("Identities/players");
+        string json = roster != null ? roster.text : null;
+#if UNITY_EDITOR
+        if (string.IsNullOrEmpty(json))
         {
-            return result;
+            string path = Path.Combine(Application.dataPath, "Content", "Identities", "players.json");
+            if (File.Exists(path)) json = File.ReadAllText(path);
         }
-
-        CatalogPlayers data = JsonUtility.FromJson<CatalogPlayers>(File.ReadAllText(path));
+#endif
+        if (string.IsNullOrEmpty(json)) return result;
+        CatalogPlayers data = JsonUtility.FromJson<CatalogPlayers>(json);
         if (data == null || data.players == null)
         {
             return result;

@@ -103,7 +103,7 @@ public class CrowdReactionManager : MonoBehaviour
         {
             GameObject label = new GameObject("ScreenText");
             label.transform.SetParent(board.transform, false);
-            label.transform.localPosition = new Vector3(0f, 0f, -0.6f);
+            label.transform.localPosition = Vector3.zero;
             mesh = label.AddComponent<TextMesh>();
             mesh.fontSize = 64;
             mesh.characterSize = 0.12f;
@@ -117,6 +117,18 @@ public class CrowdReactionManager : MonoBehaviour
             }
         }
 
+        // Both screens face the field. Do not render through the back of
+        // a TextMesh, and compensate for the board's nonuniform scale.
+        Transform labelTransform = mesh.transform;
+        Vector3 inward = new Vector3(-board.transform.position.x, 0f, -board.transform.position.z).normalized;
+        if (inward.sqrMagnitude < 0.01f) inward = Vector3.back;
+        labelTransform.rotation = Quaternion.LookRotation(-inward, Vector3.up);
+        Vector3 boardScale = board.transform.lossyScale;
+        labelTransform.position = board.transform.position + inward * (Mathf.Abs(boardScale.z) * 0.5f + 0.06f);
+        labelTransform.localScale = new Vector3(1f / Mathf.Max(0.001f, Mathf.Abs(boardScale.x)),
+            1f / Mathf.Max(0.001f, Mathf.Abs(boardScale.y)), 1f / Mathf.Max(0.001f, Mathf.Abs(boardScale.z)));
+        mesh.characterSize = 0.27f;
+        mesh.color = Color.white;
         mesh.text = text;
     }
 }

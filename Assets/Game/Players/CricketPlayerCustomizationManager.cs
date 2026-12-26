@@ -17,6 +17,13 @@ public class CricketPlayerCustomizationManager : MonoBehaviour
         Helmet = primary;
         JerseyName = jerseyName;
         JerseyNumber = number;
+        // Preserve the exact approved V11 materials and glove colors; the
+        // original recoloring path paints every material slot the same color.
+        if (GetComponent<V11BatterMotion>() != null)
+        {
+            WriteNameplate();
+            return;
+        }
         Texture2D kit = PaintKit(Primary, Secondary, JerseyName, JerseyNumber);
         Texture2D skinMap = PaintSkin(Skin);
         ApplyMap("Player_Uniform", kit, Primary);
@@ -182,7 +189,15 @@ public class CricketPlayerCustomizationManager : MonoBehaviour
 
     void WriteNameplate()
     {
+        bool baked = GetComponent<V11BatterMotion>() != null;
         Transform plate = transform.Find("Nameplate");
+        // The legacy nameplate now follows the chest bone. Find it again
+        // when recycled actors receive the next batter's identity.
+        if (plate == null)
+        {
+            foreach (TextMesh existing in GetComponentsInChildren<TextMesh>(true))
+                if (existing.name == "Nameplate") { plate = existing.transform; break; }
+        }
         if (plate == null)
         {
             GameObject go = new GameObject("Nameplate");
@@ -202,13 +217,45 @@ public class CricketPlayerCustomizationManager : MonoBehaviour
             }
 
             plate = go.transform;
+            if (!baked) AttachLegacyNameplate(plate);
         }
 
+        if (baked)
+        {
+            // TextMesh's visible front is local -Z. The jersey label lives
+            // at the model back (-Z), so a 180-degree rotation mirrored it.
+            plate.localRotation = Quaternion.identity;
+        }
         TextMesh label = plate.GetComponent<TextMesh>();
         if (label != null)
         {
             label.text = JerseyName + "  " + JerseyNumber;
             label.color = Secondary;
+            if (!baked) label.characterSize = Mathf.Clamp(.27f / Mathf.Max(7, label.text.Length), .018f, .032f);
         }
+    }
+
+    void AttachLegacyNameplate(Transform plate)
+    {
+        Transform chest = null, foot = null, toes = null;
+        foreach (Transform bone in GetComponentsInChildren<Transform>(true))
+        {
+            if (bone.name == "Chest") chest = bone;
+            if (bone.name == "Foot.R") foot = bone;
+            if (bone.name == "Toes.R") toes = bone;
+        }
+        Vector3 forward = transform.forward;
+        if (foot != null && toes != null)
+        {
+            Vector3 actual = Vector3.ProjectOnPlane(toes.position - foot.position, Vector3.up);
+            if (actual.sqrMagnitude > .00001f) forward = actual.normalized;
+        }
+        // TextMesh faces its negative Z. The plate belongs on the back,
+        // not floating in front of the shirt or mirrored from the side.
+        float scale = Mathf.Max(.0001f, Mathf.Abs(transform.lossyScale.y));
+        Vector3 center = chest != null ? chest.position + Vector3.up * (.075f * scale) :
+            transform.position + Vector3.up * (1.315f * scale);
+        plate.SetPositionAndRotation(center - forward * (.135f * scale), Quaternion.LookRotation(forward, Vector3.up));
+        if (chest != null) plate.SetParent(chest, true);
     }
 }
