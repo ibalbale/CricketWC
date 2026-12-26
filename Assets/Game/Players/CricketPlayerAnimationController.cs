@@ -6,6 +6,11 @@ public class CricketPlayerAnimationController : MonoBehaviour
     string legacyState = "stance";
     public string State { get => baked != null && baked.Ready ? baked.CurrentState : legacyState; private set => legacyState = value; }
 
+    // The non-striker is an independent legacy role, not the approved V11
+    // striker. Its own visual bat is non-colliding and follows the support hand.
+    public bool NonStriker;
+    public Transform SupportBat;
+
     Animator animator;
     V11BatterMotion baked;
     Transform hips;
@@ -29,6 +34,16 @@ public class CricketPlayerAnimationController : MonoBehaviour
     Quaternion restLeftArm;
     Quaternion restRightForeArm;
     Quaternion restLeftForeArm;
+    Vector3 restForward = Vector3.forward;
+    Vector3 restOutRight = Vector3.right;
+    HandPose rightPalm, leftPalm;
+    float supportScale;
+    float poseStarted;
+    bool rolePoseReady;
+
+    public bool HasRolePose => rolePoseReady;
+    public Vector3 ModelForward => transform.TransformDirection(restForward).normalized;
+    public Vector3 ModelRight => transform.TransformDirection(restOutRight).normalized;
 
     void Awake()
     {
@@ -45,6 +60,7 @@ public class CricketPlayerAnimationController : MonoBehaviour
     {
         State = state;
         actionStarted = Time.time;
+        poseStarted = Time.time;
         actionUntil = Time.time + duration;
         if (baked != null && baked.Ready) baked.Play(state, duration);
     }
@@ -59,12 +75,15 @@ public class CricketPlayerAnimationController : MonoBehaviour
         else Play("shot", duration);
     }
 
-    void LateUpdate()
+    void LateUpdate() => EvaluatePose();
+
+    internal void EvaluatePose()
     {
         if (baked != null && baked.Ready) return;
         HoldBindPose();
         CacheBones();
         CacheRestPose();
+        if (player == null) player = GetComponent<CricketPlayerController>();
         phase += Time.deltaTime * (State == "run" || State == "walk" ? 8f : 2.2f);
         if (Time.time > actionUntil && State != "stance" && State != "walk" && State != "run")
         {
@@ -99,6 +118,15 @@ public class CricketPlayerAnimationController : MonoBehaviour
         SetLeg(rightShin, restRightShin, moving ? Mathf.Max(0f, -cycle) * 40f : crouch * 45f);
         SetLeg(leftShin, restLeftShin, moving ? Mathf.Max(0f, cycle) * 40f : crouch * 45f);
 
+        // Role-specific solver uses the actual directions between joint
+        // centers, with a separate palm roll and finger curl. No Euler
+        // assumptions about the FBX's mirrored arm axes.
+        if (rolePoseReady && (NonStriker || (player != null && player.Role == CricketRole.Bowler)))
+        {
+            ApplyRolePose(moving, cycle, progress);
+            return;
+        }
+
         if (rightArm != null) rightArm.localRotation = restRightArm * Quaternion.Euler(-102f + swing, 0f, 6f);
         if (leftArm != null) leftArm.localRotation = restLeftArm * Quaternion.Euler(-102f - swing, 0f, -6f);
         if (rightForeArm != null) rightForeArm.localRotation = restRightForeArm;
@@ -120,6 +148,204 @@ public class CricketPlayerAnimationController : MonoBehaviour
             Vector3 reach = Quaternion.AngleAxis(Mathf.Lerp(-120f, 25f, progress), transform.right) * forward;
             AimBone(rightArm, rightForeArm, reach);
             AimBone(rightForeArm, rightHand, reach);
+        }
+    }
+
+    void ApplyRolePose(bool moving, float cycle, float progress)
+    {
+        Vector3 forward = ModelForward;
+        Vector3 right = ModelRight;
+        Vector3 down = Vector3.down;
+        rightArm.localRotation = restRightArm;
+        leftArm.localRotation = restLeftArm;
+        rightForeArm.localRotation = restRightForeArm;
+        leftForeArm.localRotation = restLeftForeArm;
+        rightPalm.Reset();
+        leftPalm.Reset();
+
+        // Upper arms hang just outside the body. A visible bend in the
+        // elbow places both wrists in front of, and clear of, the hips.
+        Vector3 upperR = down + right * .23f + forward * (.12f + (moving ? cycle * .42f : 0f));
+        Vector3 upperL = down - right * .23f + forward * (.12f - (moving ? cycle * .42f : 0f));
+        Vector3 lowerR = down + right * .18f + forward * (.30f + (moving ? cycle * .55f : 0f));
+        Vector3 lowerL = down - right * .18f + forward * (.30f - (moving ? cycle * .55f : 0f));
+        float rightCurl = .13f, leftCurl = .13f;
+
+        if (!NonStriker)
+        {
+            // A short one-arm fist pump on a wicket. The other elbow and
+            // hand remain relaxed instead of the two static raised palms.
+            if (State == "wicket-pump" || State == "celebrate")
+            {
+                float t = Mathf.Clamp01((Time.time - poseStarted) / 1.35f);
+                float pump = Mathf.Sin(t * Mathf.PI);
+                float raised = Mathf.SmoothStep(0f, 1f, pump);
+                upperR = Vector3.Slerp(upperR.normalized,
+                    (forward * .80f + right * .30f - Vector3.up * .25f).normalized, raised);
+                lowerR = Vector3.Slerp(lowerR.normalized,
+                    (Vector3.up - forward * .24f + right * .10f).normalized, raised);
+                rightCurl = Mathf.Lerp(.13f, .95f, raised);
+            }
+            else if (State == "bowl-follow-through")
+            {
+                // Ball physics already release on BowlNext: start the
+                // visible arm just after release and follow it down.
+                float t = Mathf.SmoothStep(0f, 1f, progress);
+                Vector3 follow = (forward * .90f + Vector3.up * .65f + right * .13f).normalized;
+                upperR = Vector3.Slerp(follow, upperR.normalized, t);
+                lowerR = Vector3.Slerp(follow, lowerR.normalized, t);
+                rightCurl = Mathf.Lerp(.05f, .13f, t);
+            }
+        }
+        else
+        {
+            // The support arm is steadier than the free arm during a walk
+            // or run, so the bat stays in that hand rather than swinging
+            // through the player's legs.
+            bool left = player != null && player.Attributes != null && player.Attributes.LeftHanded;
+            if (left)
+            {
+                upperL = down - right * .28f + forward * .18f;
+                lowerL = down - right * .14f + forward * .24f;
+            }
+            else
+            {
+                upperR = down + right * .28f + forward * .18f;
+                lowerR = down + right * .14f + forward * .24f;
+            }
+        }
+
+        AimBone(rightArm, rightForeArm, upperR);
+        AimBone(leftArm, leftForeArm, upperL);
+        AimBone(rightForeArm, rightHand, lowerR);
+        AimBone(leftForeArm, leftHand, lowerL);
+
+        rightPalm.Relax(rightHand.position - rightForeArm.position, right, rightCurl);
+        leftPalm.Relax(leftHand.position - leftForeArm.position, -right, leftCurl);
+        if (NonStriker && SupportBat != null)
+        {
+            bool left = player != null && player.Attributes != null && player.Attributes.LeftHanded;
+            HandPose support = left ? leftPalm : rightPalm;
+            Vector3 outward = left ? -right : right;
+            Vector3 shaftUp = moving ? (Vector3.up * .76f + forward * .65f).normalized : Vector3.up;
+            Vector3 grip = support.Grip(shaftUp, outward);
+            // CreateBat uses a handle centered at local y=.28, cap at .44
+            // and toe at -.53. Hold just below the cap. Match the single
+            // visual prop to the hand once; it is never a physics bat.
+            const float gripLocalY = .40f;
+            if (supportScale <= 0f) supportScale = Mathf.Clamp((grip.y - transform.position.y) / .93f, .90f, 1.05f);
+            Vector3 parentScale = SupportBat.parent != null ? SupportBat.parent.lossyScale : Vector3.one;
+            SupportBat.localScale = new Vector3(supportScale / Mathf.Max(.0001f, Mathf.Abs(parentScale.x)),
+                supportScale / Mathf.Max(.0001f, Mathf.Abs(parentScale.y)), supportScale / Mathf.Max(.0001f, Mathf.Abs(parentScale.z)));
+            Vector3 face = Vector3.ProjectOnPlane(forward, shaftUp).normalized;
+            SupportBat.SetPositionAndRotation(grip - shaftUp * (gripLocalY * supportScale), Quaternion.LookRotation(face, shaftUp));
+            if (!SupportBat.gameObject.activeSelf) SupportBat.gameObject.SetActive(true);
+        }
+    }
+
+    // Cache all bind rotations once. The FBX has separate skin and glove
+    // meshes attached to these same finger joints, so curling the rig bends
+    // the gloves too. Each finger bends about its true palm-side axis.
+    sealed class HandPose
+    {
+        readonly Transform hand;
+        readonly Transform[,] fingers = new Transform[5, 3];
+        readonly Quaternion[,] rest = new Quaternion[5, 3];
+        readonly Quaternion wristRest;
+        readonly Quaternion localBasis;
+        readonly float thumbSide;
+        readonly float palmScale;
+        readonly bool valid;
+        Vector3 fingerForward;
+        Vector3 palmInward;
+
+        public HandPose(Transform hand, System.Func<string, Transform> find, string side)
+        {
+            this.hand = hand;
+            if (hand == null) return;
+            wristRest = hand.localRotation;
+            string[] names = { "Index", "Middle", "Ring", "Little", "Thumb" };
+            for (int i = 0; i < names.Length; i++)
+                for (int j = 0; j < 3; j++)
+                {
+                    Transform bone = find(names[i] + (j + 1) + "." + side);
+                    fingers[i, j] = bone;
+                    if (bone != null) rest[i, j] = bone.localRotation;
+                }
+            if (fingers[0, 0] == null || fingers[1, 0] == null || fingers[3, 0] == null) return;
+            Vector3 knuckle = (fingers[0, 0].position + fingers[3, 0].position) * .5f;
+            Vector3 direction = knuckle - hand.position;
+            if (direction.sqrMagnitude < .00001f) return;
+            Quaternion basis = Quaternion.LookRotation(direction.normalized, Vector3.up);
+            localBasis = Quaternion.Inverse(hand.rotation) * basis;
+            thumbSide = Vector3.Dot(fingers[0, 0].position - fingers[3, 0].position, basis * Vector3.right) >= 0f ? 1f : -1f;
+            palmScale = direction.magnitude / .08f;
+            valid = true;
+        }
+
+        public bool Valid => valid;
+        public void Reset()
+        {
+            if (hand == null) return;
+            hand.localRotation = wristRest;
+            for (int i = 0; i < 5; i++)
+                for (int j = 0; j < 3; j++)
+                    if (fingers[i, j] != null) fingers[i, j].localRotation = rest[i, j];
+        }
+
+        void Orient(Vector3 direction, Vector3 dorsum)
+        {
+            fingerForward = direction.normalized;
+            Vector3 back = Vector3.ProjectOnPlane(dorsum, fingerForward).normalized;
+            if (back.sqrMagnitude < .001f) back = Vector3.ProjectOnPlane(Vector3.up, fingerForward).normalized;
+            if (back.sqrMagnitude < .001f) return;
+            palmInward = -back;
+            hand.rotation = Quaternion.LookRotation(fingerForward, back) * Quaternion.Inverse(localBasis);
+        }
+
+        public void Relax(Vector3 direction, Vector3 dorsum, float curl)
+        {
+            if (!valid) return;
+            Orient(direction, dorsum);
+            Bend(curl, true);
+        }
+
+        public Vector3 Grip(Vector3 shaftUp, Vector3 outward)
+        {
+            if (!valid) return hand.position;
+            Reset();
+            // Ensure the actual index/thumb side of either hand points to
+            // the cap. This handles left/right without mirrored wrist rolls.
+            Vector3 fingersDirection = Vector3.Cross(shaftUp * thumbSide, outward).normalized;
+            Orient(fingersDirection, outward);
+            Vector3 grip = Vector3.Lerp(hand.position, fingers[1, 0].position, .70f) + palmInward * (.050f * palmScale);
+            Bend(.92f);
+            // Thumb crosses the shaft toward the index finger; it never
+            // points straight through the bat or away from the palm.
+            if (fingers[4, 0] != null) AimBone(fingers[4, 0], fingers[4, 1], grip + shaftUp * (.035f * palmScale) - fingers[4, 0].position);
+            if (fingers[4, 1] != null) AimBone(fingers[4, 1], fingers[4, 2], grip + shaftUp * (.015f * palmScale) - fingers[4, 1].position);
+            return grip;
+        }
+
+        void Bend(float curl, bool closedFist = false)
+        {
+            Vector3 axis = Vector3.Cross(fingerForward, palmInward).normalized;
+            if (axis.sqrMagnitude < .001f) return;
+            for (int i = 0; i < 4; i++)
+            {
+                float variation = 1f + (i - 1.5f) * .045f;
+                for (int j = 0; j < 3; j++)
+                {
+                    Transform bone = fingers[i, j];
+                    if (bone == null) continue;
+                    float angle = closedFist ? (j == 0 ? 70f : j == 1 ? 92f : 65f) :
+                        (j == 0 ? 52f : j == 1 ? 64f : 43f);
+                    bone.rotation = Quaternion.AngleAxis(angle * curl * variation, axis) * bone.rotation;
+                }
+            }
+            for (int j = 0; j < 3; j++)
+                if (fingers[4, j] != null)
+                    fingers[4, j].rotation = Quaternion.AngleAxis((closedFist ? 30f : 15f) * curl, axis) * fingers[4, j].rotation;
         }
     }
 
@@ -184,6 +410,21 @@ public class CricketPlayerAnimationController : MonoBehaviour
         if (rightShin != null) restRightShin = rightShin.localRotation;
         if (leftShin != null) restLeftShin = leftShin.localRotation;
         restCached = true;
+        if (rightForeArm != null && leftForeArm != null && rightHand != null && leftHand != null)
+        {
+            Transform foot = FindBone("Foot.R");
+            Transform toes = FindBone("Toes.R");
+            if (foot != null && toes != null)
+            {
+                Vector3 forward = Vector3.ProjectOnPlane(toes.position - foot.position, Vector3.up);
+                if (forward.sqrMagnitude > .00001f) restForward = transform.InverseTransformDirection(forward.normalized);
+            }
+            Vector3 right = Vector3.ProjectOnPlane(rightArm.position - leftArm.position, Vector3.up);
+            if (right.sqrMagnitude > .00001f) restOutRight = transform.InverseTransformDirection(right.normalized);
+            rightPalm = new HandPose(rightHand, FindBone, "R");
+            leftPalm = new HandPose(leftHand, FindBone, "L");
+            rolePoseReady = rightPalm.Valid && leftPalm.Valid;
+        }
     }
 
     void CacheBones()

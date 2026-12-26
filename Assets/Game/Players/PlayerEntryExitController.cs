@@ -132,6 +132,8 @@ public class PlayerEntryExitController : MonoBehaviour
             // while the directly spawned non-striker has its own orientation.
             Vector3 forward = Actor.GetComponent<CricketPlayerController>() != null ? look : -look;
             Quaternion rotation = Quaternion.LookRotation(forward);
+            if (Animation != null && Animation.NonStriker && Animation.HasRolePose)
+                rotation = Quaternion.FromToRotation(Animation.ModelForward, look.normalized) * Actor.rotation;
             Actor.rotation = snap ? rotation : Quaternion.Slerp(Actor.rotation, rotation, 1f - Mathf.Exp(-8f * Time.deltaTime));
         }
     }

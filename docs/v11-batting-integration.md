@@ -72,3 +72,9 @@ branch until the match has been tested.
 - No-balls add to extras, not individual runs or legal-ball counts. The over timeline resets on the first delivery of the next over. Reset clears the full score and restores the opening pair.
 - The existing player roster moved to `Assets/Resources/Identities/players.json` (same content and Unity GUID) so names and replacements work in packaged builds, not only the editor. Edit that canonical roster going forward.
 - Phase 4 covers no-ball extras, over rollover, dismissal snapshots, strike rotation, replacement idempotence, all-out, reset, and runtime roster. Verify the actual HUD, ordinary and sixth-ball wicket entrances, and mobile safe-area layout in Unity Play mode.
+
+## Bowler and non-striker legacy poses
+- The existing original FBX has mirrored T-pose arms and separate skin/glove meshes weighted to the hand and individual finger joints. The role-specific controller aims actual shoulder/elbow/wrist axes and computes hand roll from the knuckles; it no longer depends on a fixed mirrored Euler angle for these two roles.
+- The bowler stands with lowered, slightly bent arms. Wickets use a short one-arm fist pump, with the other hand relaxed; bowling now shows a cosmetic post-release follow-through, not yet a synchronized run-up or ball-in-hand release.
+- The non-striker has a separate, collision-free bat prop with a correctly sized handle, a support-hand curl (based on the current player's handedness), and a free hand clear of the hip. The prop follows the same hand in entry, running and crease idle. The non-striker does not use the approved V11 shot rig, which remains assigned to the striker.
+- Legacy names are anchored on the chest back with readable orientation. Phase 4 checks the wrist clearance, idle heights, separate bat grip proximity and absence of a collision volume when the legacy FBX is installed.

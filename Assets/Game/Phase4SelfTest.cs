@@ -164,11 +164,46 @@ public class Phase4SelfTest : MonoBehaviour
                 control.ResetStance();
                 Assert(Mathf.Abs(control.Batter.position.x - chosen) < 0.001f, "crease persists through reset");
             }
-            Pass("rules directions boundary scoreboard model crease V11 mapping wicket-over-end continuous aim contact timing");
+            // Verify the actual imported legacy joints, when that model is
+            // installed. The approved V11 striker takes a separate path.
+            CheckRolePose(GameObject.Find("Bowler"), false);
+            CheckRolePose(GameObject.Find("NonStriker"), true);
+            Pass("rules directions boundary scoreboard model crease V11 mapping wicket-over-end continuous aim contact timing role poses");
         }
         catch (Exception ex)
         {
             Fail(ex.Message);
+        }
+    }
+
+    static void CheckRolePose(GameObject actor, bool nonStriker)
+    {
+        Assert(actor != null, nonStriker ? "non-striker actor" : "bowler actor");
+        var pose = actor.GetComponentInChildren<CricketPlayerAnimationController>();
+        if (pose == null) return; // primitive fallback, no skeletal rig
+        Assert(pose.HasRolePose && pose.NonStriker == nonStriker, "legacy role pose mapped");
+        pose.Play("stance", .2f);
+        pose.EvaluatePose();
+        Transform rightHand = null, leftHand = null, rightShoulder = null, leftShoulder = null;
+        foreach (Transform bone in actor.GetComponentsInChildren<Transform>(true))
+        {
+            if (bone.name == "Hand.R") rightHand = bone;
+            if (bone.name == "Hand.L") leftHand = bone;
+            if (bone.name == "UpperArm.R") rightShoulder = bone;
+            if (bone.name == "UpperArm.L") leftShoulder = bone;
+        }
+        Assert(rightHand != null && leftHand != null && rightShoulder != null && leftShoulder != null, "role arm chain");
+        Assert(Vector3.Dot(rightHand.position - rightShoulder.position, pose.ModelRight) > .02f &&
+            Vector3.Dot(leftHand.position - leftShoulder.position, -pose.ModelRight) > .02f, "both wrists clear of torso");
+        Assert(rightHand.position.y < rightShoulder.position.y - .18f &&
+            leftHand.position.y < leftShoulder.position.y - .18f, "relaxed idle elbows");
+        if (nonStriker)
+        {
+            Assert(pose.SupportBat != null && pose.SupportBat.gameObject.activeSelf, "non-striker has independent bat");
+            Vector3 grip = pose.SupportBat.TransformPoint(new Vector3(0, .40f, 0));
+            Assert(Mathf.Min(Vector3.Distance(grip, rightHand.position), Vector3.Distance(grip, leftHand.position)) < .18f,
+                "support bat at wrist");
+            Assert(pose.SupportBat.GetComponentsInChildren<Collider>().Length == 0, "support bat no gameplay collider");
         }
     }
 

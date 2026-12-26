@@ -155,7 +155,19 @@ public class GreyboxBootstrap : MonoBehaviour
         CatalogPlayer keeperPlayer = falcons.Count > 5 ? falcons[5] : null;
         GameObject bowlerActor = CricketPlayerFactory.Spawn("Bowler", PitchDimensions.BowlerRelease + new Vector3(0f, -2.15f, -1.4f), CricketRole.Bowler, bowlerPlayer, 9, falconMaroon, falconCream, null);
         CricketPlayerFactory.Spawn("Keeper", PitchDimensions.BatterStumps + new Vector3(0f, 0f, 1.6f), CricketRole.Keeper, keeperPlayer, 6, falconMaroon, falconCream, null);
-        GameObject nonStriker = CricketPlayerFactory.Spawn("NonStriker", PitchDimensions.BowlerStumps + new Vector3(-1.4f, 0f, 0.4f), CricketRole.Batter, partner, 2, kingsTeal, kingsGold, null);
+        GameObject nonStriker = CricketPlayerFactory.Spawn("NonStriker", PitchDimensions.BowlerStumps + new Vector3(-1.4f, 0f, 0.4f), CricketRole.Batter, partner, 2, kingsTeal, kingsGold, null, true);
+        var reservePose = nonStriker.GetComponentInChildren<CricketPlayerAnimationController>();
+        if (reservePose != null && reservePose.HasRolePose)
+        {
+            Transform supportBat = CreateBat(nonStriker.transform, batBladeMat, batHandleMat);
+            supportBat.name = "NonStrikerSupportBat";
+            // Use a true-sized handle for the one-handed glove wrap.
+            supportBat.Find("Handle").localScale = new Vector3(.036f, .16f, .036f);
+            supportBat.Find("Blade").localScale = new Vector3(.11f, .62f, .038f);
+            supportBat.Find("Toe").localScale = new Vector3(.105f, .06f, .035f);
+            supportBat.gameObject.SetActive(false); // shown only once the grip is positioned
+            reservePose.SupportBat = supportBat;
+        }
 
         BatterRun runners = gameObject.AddComponent<BatterRun>();
         runners.Batter = batter.transform;

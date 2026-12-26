@@ -2,10 +2,10 @@ using UnityEngine;
 
 public static class CricketPlayerFactory
 {
-    public static GameObject Spawn(string name, Vector3 position, CricketRole role, CatalogPlayer player, int number, Color primary, Color secondary, Transform bat)
+    public static GameObject Spawn(string name, Vector3 position, CricketRole role, CatalogPlayer player, int number, Color primary, Color secondary, Transform bat, bool nonStriker = false)
     {
         bool leftHanded = player != null && player.battingHand == "left";
-        GameObject approved = role == CricketRole.Batter && !leftHanded
+        GameObject approved = role == CricketRole.Batter && !leftHanded && !nonStriker
             ? Resources.Load<GameObject>(V11BatterMotion.ResourcePath) : null;
         GameObject prefab = approved != null ? approved : Resources.Load<GameObject>("CricketPlayer");
         GameObject instance;
@@ -63,6 +63,18 @@ public static class CricketPlayerFactory
         }
 
         controller.Configure(role, player, number, primary, secondary);
+        if (controller.Animation != null && (nonStriker || role == CricketRole.Bowler))
+        {
+            controller.Animation.NonStriker = nonStriker;
+            // Face the pitch using the rig's actual foot/toe direction,
+            // which is not necessarily the FBX object's +Z axis.
+            if (controller.Animation.HasRolePose)
+            {
+                Vector3 actual = Vector3.ProjectOnPlane(controller.Animation.ModelForward, Vector3.up);
+                if (actual.sqrMagnitude > .001f)
+                    instance.transform.rotation = Quaternion.FromToRotation(actual.normalized, Vector3.forward) * instance.transform.rotation;
+            }
+        }
         KeepMeshesVisible(instance);
         if (instance.GetComponent<CricketPlayerGrounding>() == null)
         {

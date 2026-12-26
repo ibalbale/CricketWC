@@ -118,6 +118,12 @@ public class BatterRun : MonoBehaviour
         direction.y = 0f;
         if (direction.sqrMagnitude < 0.01f) return;
         Quaternion facing = Quaternion.LookRotation(modelIsReversed ? -direction : direction);
+        if (!modelIsReversed)
+        {
+            var nonStrikerPose = actor.GetComponentInChildren<CricketPlayerAnimationController>();
+            if (nonStrikerPose != null && nonStrikerPose.NonStriker && nonStrikerPose.HasRolePose)
+                facing = Quaternion.FromToRotation(nonStrikerPose.ModelForward, direction.normalized) * actor.rotation;
+        }
         actor.rotation = Quaternion.Slerp(actor.rotation, facing, 12f * Time.deltaTime);
     }
 

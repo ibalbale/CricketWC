@@ -285,6 +285,11 @@ public class BallPrototypeDirector : MonoBehaviour
         float speed = DeliverySpeed(kind, Bowler != null ? Bowler.Length01 : 0.62f);
         Vector3 velocity = SolveDeliveryVelocity(PitchDimensions.BowlerRelease, bounce, speed);
         Ball.Bowl(velocity, DeliverySpin(kind));
+        if (BowlerActor != null)
+        {
+            var bowlerMotion = BowlerActor.GetComponentInChildren<CricketPlayerAnimationController>();
+            if (bowlerMotion != null) bowlerMotion.Play("bowl-follow-through", .75f);
+        }
         StatusText = kind + " ball on its way";
 
         if (Cameras != null && Role == PlayRole.Bowling)
