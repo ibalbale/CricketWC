@@ -7,7 +7,9 @@ public static class CricketPlayerFactory
         bool leftHanded = player != null && player.battingHand == "left";
         GameObject approved = role == CricketRole.Batter && !leftHanded && !nonStriker
             ? Resources.Load<GameObject>(V11BatterMotion.ResourcePath) : null;
-        GameObject prefab = approved != null ? approved : Resources.Load<GameObject>("CricketPlayer");
+        GameObject roleAsset = role == CricketRole.Bowler || role == CricketRole.Fielder
+            ? Resources.Load<GameObject>(AthleteMotion.ResourcePath) : null;
+        GameObject prefab = approved != null ? approved : roleAsset != null ? roleAsset : Resources.Load<GameObject>("CricketPlayer");
         GameObject instance;
         if (prefab != null)
         {
@@ -31,6 +33,10 @@ public static class CricketPlayerFactory
         instance.transform.position = new Vector3(position.x, 0f, position.z);
         instance.transform.rotation = role == CricketRole.Batter ? Quaternion.LookRotation(Vector3.back) : Quaternion.LookRotation(Vector3.forward);
         NormalizeHeight(instance);
+        // Optional drop-in skin/uniform assets; no action or equipment
+        // transform changes. Bind-pose validation rejects mismatched rigs.
+        AthleteAppearance.Apply(instance, approved != null ? "Appearance/V11_Striker_Visual" :
+            roleAsset != null ? "Appearance/RoleAthlete_Visual" : "Appearance/LegacyAthlete_Visual");
         Animator animator = instance.GetComponent<Animator>();
         if (animator == null)
         {
@@ -62,6 +68,11 @@ public static class CricketPlayerFactory
             if (bat != null) bat.gameObject.SetActive(false);
         }
 
+        if (roleAsset != null && approved == null)
+        {
+            var roleMotion = instance.AddComponent<AthleteMotion>();
+            if (!roleMotion.Initialize()) Debug.LogError("Realism role FBX missing named animation clips or hand rig.");
+        }
         controller.Configure(role, player, number, primary, secondary);
         if (controller.Animation != null && (nonStriker || role == CricketRole.Bowler))
         {

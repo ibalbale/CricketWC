@@ -24,16 +24,25 @@ public class CricketPlayerCustomizationManager : MonoBehaviour
             WriteNameplate();
             return;
         }
-        Texture2D kit = PaintKit(Primary, Secondary, JerseyName, JerseyNumber);
-        Texture2D skinMap = PaintSkin(Skin);
-        ApplyMap("Player_Uniform", kit, Primary);
-        ApplyMap("Player_Uniform_Mobile", kit, Primary);
-        ApplyMap("Player_Skin", skinMap, Skin);
-        ApplyMap("Player_Skin_Mobile", skinMap, Skin);
-        ApplyMap("Equipment_Helmet", PaintKit(Helmet, Secondary, "", 0), Helmet);
-        ApplyMap("Equipment_Helmet_Mobile", PaintKit(Helmet, Secondary, "", 0), Helmet);
-        ApplyMap("Equipment_Pads", PaintKit(Color.white, Secondary, "", 0), Color.white);
-        ApplyMap("Equipment_Pads_Mobile", PaintKit(Color.white, Secondary, "", 0), Color.white);
+        // Keep authored material slots and separate equipment/skin details.
+        // Do not multiply every material by the same synthetic color map.
+        foreach (Renderer renderer in GetComponentsInChildren<Renderer>(true))
+        {
+            foreach (Material material in renderer.materials)
+            {
+                if (material == null) continue;
+                string n=material.name.ToLowerInvariant();
+                Color tint = material.color;
+                if (n.Contains("uniform") && n.Contains("gold")) tint=Secondary;
+                else if (n.Contains("uniform") && n.Contains("navy")) tint=Color.Lerp(Primary, Color.black, .52f);
+                else if (n.Contains("uniform")) tint=Primary;
+                else if (n.Contains("skin") && !n.Contains("lip")) tint=Skin;
+                else if (n.Contains("helmet shell")) tint=Helmet;
+                material.color=tint;
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor",tint);
+                if (material.HasProperty("_Smoothness") && n.Contains("uniform")) material.SetFloat("_Smoothness",.19f);
+            }
+        }
         WriteNameplate();
     }
 

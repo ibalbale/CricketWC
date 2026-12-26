@@ -17,6 +17,7 @@ public class BatSwing : MonoBehaviour
     public float SwingSeconds = 0.65f;
     public float AssistanceTolerance = 0.18f;
     public bool EnableTimingAssist = true;
+    public float ContactBatSpeed { get; private set; }
     public ShotDirection LastDirection { get; private set; } = ShotDirection.StraightDrive;
     public ShotIntent LastIntent { get; private set; } = ShotIntent.Ground;
     public Vector3 LastAim { get; private set; } = Vector3.back;
@@ -115,6 +116,7 @@ public class BatSwing : MonoBehaviour
         LastIntent = intent;
         LastAim = aim.sqrMagnitude > 0.01f ? aim.normalized : Vector3.back;
         LastContact = BatContactKind.Miss;
+        ContactBatSpeed = 0;
         swingStarted = Time.time;
         float duration = durationSeconds;
         V11BatterMotion motion = Animation != null ? Animation.GetComponent<V11BatterMotion>() : null;
@@ -206,11 +208,13 @@ public class BatSwing : MonoBehaviour
         bool contactWindow = phase >= expected - 0.21f && phase <= expected + 0.24f;
         if (contactWindow)
         {
+            ContactBatSpeed = Vector3.Distance((previousBase + previousTip)*.5f, (basis+tip)*.5f) /
+                Mathf.Max(.001f, Time.deltaTime);
             float radius = PitchDimensions.BallRadius + 0.055f;
             float distance = SweptDistance(previousBall, ball, previousBase, previousTip, basis, tip);
-            if (distance <= radius + Mathf.Max(0f, AssistanceTolerance))
+            if (distance <= radius + (EnableTimingAssist ? Mathf.Max(0f, AssistanceTolerance) : .015f))
             {
-                LastContact = distance <= radius + AssistanceTolerance * 0.65f
+                LastContact = distance <= radius + (EnableTimingAssist ? AssistanceTolerance * .65f : 0f)
                     ? BatContactKind.Middle : BatContactKind.Edge;
                 director.NotifyBatContact(director.Ball, LastSwingQuality, LastContact);
             }

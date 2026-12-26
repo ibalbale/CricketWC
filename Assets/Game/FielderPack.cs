@@ -6,247 +6,158 @@ public class FielderPack : MonoBehaviour
     public CricketBall Ball;
     public BallPrototypeDirector Director;
     public bool ChaseEnabled = true;
-
-    Fielder chaser;
-    bool returning;
-    bool settled;
-    bool thrown;
-
+    Fielder chaser, backup;
+    bool returning, settled, thrown;
+    float thrownAt, assignmentTime;
+    Vector3 throwTarget;
+    public Fielder ActiveChaser => chaser;
+    public bool Recovering { get; private set; }
     public bool Settled => settled;
     public bool LastDive { get; private set; }
     public bool LastCatch { get; private set; }
     public string Status { get; private set; } = "";
 
-    public void ResetField()
+    public void ResetField(bool snap = true)
     {
-        chaser = null;
-        returning = false;
-        settled = false;
-        thrown = false;
-        LastDive = false;
-        LastCatch = false;
+        chaser = backup = null;
+        returning = settled = thrown = Recovering = false;
+        LastDive = LastCatch = false;
         Status = "";
-        if (Fielders == null)
-        {
-            return;
-        }
+        if (Fielders == null) return;
+        foreach (Fielder f in Fielders) if (f != null) f.ResetHome(snap);
+    }
 
-        for (int i = 0; i < Fielders.Length; i++)
-        {
-            if (Fielders[i] != null)
-            {
-                Fielders[i].ResetHome();
-            }
-        }
+    public void BeginRecovery()
+    {
+        ResetField(false);
+        Recovering = true;
     }
 
     void Update()
     {
-        if (!ChaseEnabled || Ball == null || Fielders == null || Fielders.Length == 0)
+        if (Fielders == null || Fielders.Length == 0) return;
+        if (Recovering)
         {
+            bool allHome = true;
+            foreach (Fielder f in Fielders) if (f != null && !f.WalkHome()) allHome = false;
+            Recovering = !allHome;
+            return;
+        }
+        if (!ChaseEnabled || Ball == null || Director == null || !Director.BallInPlay || settled) return;
+        if (thrown) { WatchThrow(); return; }
+        if (returning)
+        {
+            if (chaser != null && chaser.ReturnToward(Director.RunOutTarget))
+            {
+                thrown = true; thrownAt = Time.time; throwTarget = Director.RunOutTarget;
+                Status = chaser.RoleName + " returned the ball";
+            }
             return;
         }
 
-        if (Director != null && !Director.BallInPlay)
+        // Keep a designated chaser long enough to turn and accelerate.
+        if (chaser == null || (Time.time > assignmentTime + 1.25f && !chaser.Acting))
         {
-            return;
+            Fielder candidate = BestChaser();
+            if (candidate != null && (chaser == null || EstimateTravel(candidate) + .6f < EstimateTravel(chaser)))
+            {
+                chaser = candidate; backup = null;
+                float nearest = float.MaxValue;
+                foreach (Fielder f in Fielders) if (f != null && f != chaser)
+                {
+                    float d = EstimateTravel(f);
+                    if (d < nearest) { nearest = d; backup = f; }
+                }
+            }
+            assignmentTime = Time.time;
         }
-
-        if (!Ball.WasHit && !Ball.IsHeld)
+        if (chaser == null) return;
+        Vector3 target = Intercept(chaser);
+        float gap = FlatDistance(chaser.transform.position, Ball.transform.position);
+        // A low ball is gathered from a short distance ahead of the body.
+        if (Ball.HasBouncedAfterHit && gap < 1.25f)
         {
-            return;
+            Vector3 towards = Ball.transform.position - chaser.transform.position;
+            towards.y = 0;
+            if (towards.sqrMagnitude > .001f) target = Ball.transform.position - towards.normalized * .48f;
         }
-
-        if (settled)
+        if (!chaser.TryCatch(Ball))
         {
-            return;
+            if (chaser.TryGather(Ball))
+            {
+                returning = true; Status = chaser.RoleName + " preparing return"; return;
+            }
+            // Dive only when chasing a difficult low-ball opportunity.
+            if (!LastDive && !chaser.Acting && gap < 1.15f && Ball.transform.position.y < .4f &&
+                !Ball.HasBouncedAfterHit)
+            { chaser.DiveToward(Ball.transform.position); LastDive = true; }
+            else chaser.Chase(target);
         }
-
-        if (thrown)
+        else
         {
-            WatchThrow();
-            return;
+            settled = true; LastCatch = true; Status = "Caught by " + chaser.RoleName;
+            Director.NotifyFielded("Caught"); return;
         }
-
-        if (!returning)
+        if (backup != null)
         {
-            if (TryAnyCatch())
-            {
-                return;
-            }
-
-            chaser = BestChaser();
-            if (chaser == null)
-            {
-                return;
-            }
-
-            Vector3 intercept = InterceptPoint();
-            float gap = FlatDistance(chaser.transform.position, Ball.transform.position);
-            bool ballLow = Ball.transform.position.y < 0.85f;
-            if (!LastDive && gap < 2.1f && ballLow)
-            {
-                chaser.DiveToward(Ball.transform.position);
-                LastDive = true;
-                Status = chaser.RoleName + " diving";
-            }
-            else
-            {
-                chaser.Chase(intercept);
-                Status = chaser.RoleName + " chasing";
-            }
-
-            if (TryAnyCatch())
-            {
-                return;
-            }
-
-            Fielder gatherer = ClosestToBall();
-            if (gatherer != null && gatherer.TryGather(Ball))
-            {
-                chaser = gatherer;
-                returning = true;
-                Status = chaser.RoleName + " throwing at the stumps";
-            }
-
-            return;
+            Vector3 away = backup.Home - target; away.y = 0;
+            Vector3 support = target + (away.sqrMagnitude > .01f ? away.normalized : Vector3.right)*3.4f;
+            backup.Chase(support);
         }
-
-        Vector3 target = Director != null ? Director.RunOutTarget : PitchDimensions.BowlerStumps;
-        chaser.Chase(target);
-        if (chaser.ReturnToward(target))
-        {
-            thrown = true;
-            Status = chaser.RoleName + " threw at the stumps";
-        }
-    }
-
-    bool TryAnyCatch()
-    {
-        if (Ball.HasBouncedAfterHit)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < Fielders.Length; i++)
-        {
-            Fielder fielder = Fielders[i];
-            if (fielder == null || !fielder.TryCatch(Ball))
-            {
-                continue;
-            }
-
-            chaser = fielder;
-            settled = true;
-            LastCatch = true;
-            Status = "Caught by " + fielder.RoleName;
-            if (Director != null)
-            {
-                Director.NotifyFielded("Caught");
-            }
-
-            return true;
-        }
-
-        return false;
+        Status = chaser.RoleName + (chaser.Acting ? " reaching" : " intercepting");
     }
 
     void WatchThrow()
     {
-        if (Director == null)
+        if (!Director.BallInPlay) return;
+        // The original delivery's bounce no longer determines return completion.
+        // Allow the return to reach the target or physically stop first.
+        float distance = FlatDistance(Ball.transform.position, throwTarget);
+        bool delivered = distance < .85f && Ball.transform.position.y < 1.8f;
+        bool stopped = Time.time - thrownAt > .7f && Ball.Body != null && Ball.Body.linearVelocity.magnitude < .7f;
+        if ((delivered || stopped || Time.time - thrownAt > 3.5f) && Director.BatterSafe)
         {
-            return;
-        }
-
-        if (Director.LastOutcome == "Run out" || Director.LastOutcome == "Bowled")
-        {
-            settled = true;
-            return;
-        }
-
-        Vector3 target = Director.RunOutTarget;
-        float distance = Vector3.Distance(new Vector3(Ball.transform.position.x, 0f, Ball.transform.position.z), new Vector3(target.x, 0f, target.z));
-        if (Ball.HasBounced || distance < 0.7f || Ball.transform.position.y < 0.08f)
-        {
-            if (!Director.BatterSafe)
-            {
-                Status = "Runners still going";
-                return;
-            }
-
-            settled = true;
-            Status = "Batter home";
-            Director.NotifyFielded("Returned");
+            settled = true; Status = "Ball returned"; Director.NotifyFielded("Returned");
         }
     }
 
-    Vector3 InterceptPoint()
+    Vector3 Predict(float t)
     {
-        Vector3 ball = Ball.transform.position;
-        if (Ball.Body == null || Ball.HasBouncedAfterHit)
+        Vector3 p = Ball.transform.position;
+        if (Ball.Body == null) return p;
+        Vector3 v = Ball.Body.linearVelocity;
+        Vector3 horizontal = Vector3.ProjectOnPlane(v, Vector3.up);
+        if (Ball.HasBouncedAfterHit && p.y <= .20f)
         {
-            return ball;
+            float travelTime = Mathf.Min(t, horizontal.magnitude / 2.2f);
+            return p + (horizontal.sqrMagnitude > .001f ? horizontal.normalized * Mathf.Max(0, horizontal.magnitude*travelTime - 1.1f*travelTime*travelTime) : Vector3.zero);
         }
-
-        Vector3 velocity = Ball.Body.linearVelocity;
-        float height = Mathf.Max(0.05f, ball.y - PitchDimensions.BallRadius);
-        float gravity = Mathf.Abs(Physics.gravity.y);
-        float discriminant = velocity.y * velocity.y + 2f * gravity * height;
-        float time = discriminant > 0f ? (velocity.y + Mathf.Sqrt(discriminant)) / gravity : 0.35f;
-        time = Mathf.Clamp(time, 0.05f, 1.6f);
-        return ball + new Vector3(velocity.x, 0f, velocity.z) * time;
+        Vector3 predicted = p + v*t + Physics.gravity*(.5f*t*t);
+        predicted.y = Mathf.Max(PitchDimensions.BallRadius, predicted.y);
+        return predicted;
     }
 
+    Vector3 Intercept(Fielder f)
+    {
+        // Search a future reachable location instead of chasing this frame's ball.
+        for (float t=.15f; t<=3f; t+=.15f)
+        {
+            Vector3 p = Predict(t);
+            if (p.y < 2.15f && FlatDistance(f.transform.position,p) <= f.Speed*t*.83f+.50f) return p;
+        }
+        return Predict(2.0f);
+    }
+    float EstimateTravel(Fielder f) => FlatDistance(f.transform.position, Intercept(f))/Mathf.Max(.1f,f.Speed);
     Fielder BestChaser()
     {
-        Vector3 target = InterceptPoint();
-        Fielder best = null;
-        float bestDistance = float.MaxValue;
-        for (int i = 0; i < Fielders.Length; i++)
+        Fielder best = null; float min = float.MaxValue;
+        foreach (Fielder f in Fielders) if (f != null)
         {
-            Fielder fielder = Fielders[i];
-            if (fielder == null)
-            {
-                continue;
-            }
-
-            float distance = FlatDistance(fielder.transform.position, target);
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                best = fielder;
-            }
+            float eta=EstimateTravel(f);
+            if (eta < min) { min=eta; best=f; }
         }
-
         return best;
     }
-
-    Fielder ClosestToBall()
-    {
-        Fielder best = null;
-        float bestDistance = float.MaxValue;
-        Vector3 ball = Ball.transform.position;
-        for (int i = 0; i < Fielders.Length; i++)
-        {
-            Fielder fielder = Fielders[i];
-            if (fielder == null)
-            {
-                continue;
-            }
-
-            float distance = FlatDistance(fielder.transform.position, ball);
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                best = fielder;
-            }
-        }
-
-        return best;
-    }
-
     static float FlatDistance(Vector3 a, Vector3 b)
-    {
-        return Vector3.Distance(new Vector3(a.x, 0f, a.z), new Vector3(b.x, 0f, b.z));
-    }
+    { Vector3 d=a-b;d.y=0;return d.magnitude; }
 }

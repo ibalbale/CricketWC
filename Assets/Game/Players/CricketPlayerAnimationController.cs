@@ -11,6 +11,8 @@ public class CricketPlayerAnimationController : MonoBehaviour
     public bool NonStriker;
     public Transform SupportBat;
 
+    public float GroundSpeed = 1.4f;
+    AthleteMotion athlete;
     Animator animator;
     V11BatterMotion baked;
     Transform hips;
@@ -48,6 +50,7 @@ public class CricketPlayerAnimationController : MonoBehaviour
     void Awake()
     {
         baked = GetComponent<V11BatterMotion>();
+        athlete = GetComponent<AthleteMotion>();
         if (baked != null && baked.Ready) return;
         player = GetComponent<CricketPlayerController>();
         animator = GetComponent<Animator>();
@@ -63,6 +66,16 @@ public class CricketPlayerAnimationController : MonoBehaviour
         poseStarted = Time.time;
         actionUntil = Time.time + duration;
         if (baked != null && baked.Ready) baked.Play(state, duration);
+        if (athlete != null && athlete.Ready)
+        {
+            string clip = state == "celebrate" || state == "wicket-pump" ?
+                (player != null && player.Role == CricketRole.Bowler ? "Bowler_Wicket_Celebration" : "Fielder_Wicket_Celebration") :
+                state == "throw" ? "Overarm_Throw" : state == "pickup" ? "Ground_Ball_Pickup" :
+                state == "catch" ? "Catch_Chest_Height" : state == "run" ? "Fielder_Sprint" :
+                state == "walk" ? "Fielder_Walk" :
+                player != null && player.Role == CricketRole.Bowler ? "Bowler_Idle_Ball" : "Fielder_Ready_Idle";
+            athlete.PlayClip(clip, state == "idle" || state == "stance" || state == "walk" || state == "run");
+        }
     }
 
     public void PlayShot(ShotDirection direction, ShotIntent intent, float duration = 0.45f)
@@ -80,11 +93,12 @@ public class CricketPlayerAnimationController : MonoBehaviour
     internal void EvaluatePose()
     {
         if (baked != null && baked.Ready) return;
+        if (athlete != null && athlete.Ready) { athlete.Tick(Time.deltaTime); return; }
         HoldBindPose();
         CacheBones();
         CacheRestPose();
         if (player == null) player = GetComponent<CricketPlayerController>();
-        phase += Time.deltaTime * (State == "run" || State == "walk" ? 8f : 2.2f);
+        phase += Time.deltaTime * (State == "run" || State == "walk" ? Mathf.Clamp(GroundSpeed * 2.4f, 2f, 12f) : 2.2f);
         if (Time.time > actionUntil && State != "stance" && State != "walk" && State != "run")
         {
             State = "stance";
@@ -185,6 +199,16 @@ public class CricketPlayerAnimationController : MonoBehaviour
                 lowerR = Vector3.Slerp(lowerR.normalized,
                     (Vector3.up - forward * .24f + right * .10f).normalized, raised);
                 rightCurl = Mathf.Lerp(.13f, .95f, raised);
+            }
+            else if (State == "bowl-release")
+            {
+                float t = Mathf.SmoothStep(0f, 1f, progress);
+                Vector3 ready = (down + forward * .5f + right * .22f).normalized;
+                Vector3 raised = (Vector3.up + forward * .45f + right * .12f).normalized;
+                upperR = Vector3.Slerp(ready, raised, t);
+                lowerR = upperR;
+                rightCurl = Mathf.Lerp(.9f, .08f, t);
+                upperL = Vector3.Slerp((Vector3.up + forward).normalized, upperL.normalized, t);
             }
             else if (State == "bowl-follow-through")
             {

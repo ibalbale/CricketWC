@@ -16,6 +16,7 @@ public class BatterControl : MonoBehaviour
     public float DefaultX = -0.7f;
     public float ScreenRightSign = -1f;
     float stanceX = -0.7f;
+    float stanceZ;
     public float StanceX => stanceX;
     public BallPrototypeDirector Director;
 
@@ -26,7 +27,7 @@ public class BatterControl : MonoBehaviour
             return;
         }
 
-        Vector3 crease = PitchDimensions.BatterCrease + new Vector3(stanceX, 0f, 0.05f);
+        Vector3 crease = PitchDimensions.BatterCrease + new Vector3(stanceX, 0f, 0.05f + stanceZ);
         crease.y = 0f;
         Batter.position = crease;
         Batter.rotation = Quaternion.identity;
@@ -36,6 +37,7 @@ public class BatterControl : MonoBehaviour
     public void ResetChosenPosition()
     {
         stanceX = Mathf.Clamp(DefaultX, MinX, MaxX);
+        stanceZ = 0;
         ResetStance();
     }
 
@@ -65,6 +67,16 @@ public class BatterControl : MonoBehaviour
             return;
         }
 
+        var keyboard = Keyboard.current;
+        if (keyboard != null)
+        {
+            float longitudinal = (keyboard.sKey.isPressed ? 1f : 0f) - (keyboard.wKey.isPressed ? 1f : 0f);
+            if (Mathf.Abs(longitudinal) > .01f)
+            {
+                stanceZ = Mathf.Clamp(stanceZ + longitudinal * 1.3f * Time.deltaTime, -.55f, .45f);
+                Vector3 p = Batter.position; p.z = PitchDimensions.BatterCrease.z + .05f + stanceZ; Batter.position = p;
+            }
+        }
         float axis = ReadMoveAxis();
         if (Mathf.Abs(axis) > 0.01f)
         {

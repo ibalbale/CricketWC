@@ -11,6 +11,8 @@ public sealed class V11BatterMotion : MonoBehaviour
     readonly Dictionary<string, AnimationClip> clips = new Dictionary<string, AnimationClip>();
     AnimationClip active;
     float started, seconds;
+    float gaitPhase, gaitSpeed = 1.4f;
+    public void SetTravelSpeed(float speed) => gaitSpeed = Mathf.Max(0, speed);
     bool loop, shot;
     string state = "";
     string pending;
@@ -185,6 +187,7 @@ public sealed class V11BatterMotion : MonoBehaviour
         state = next;
         loop = repeat;
         started = Time.time;
+        gaitPhase = 0;
         float sourceLength = Mathf.Max(0.1f, active.length);
         seconds = duration > 0f ? duration : sourceLength;
         ActiveLength = seconds;
@@ -215,7 +218,11 @@ public sealed class V11BatterMotion : MonoBehaviour
         }
         if (loop)
         {
-            NormalizedTime = Mathf.Repeat(elapsed / seconds, 1f);
+            // Match playback to travel distance. No wrist, grip or shot
+            // transforms are modified by locomotion speed.
+            float authoredStride = state == "run" ? 1.84f : 1.28f;
+            gaitPhase += Time.deltaTime * gaitSpeed / authoredStride;
+            NormalizedTime = Mathf.Repeat(gaitPhase, 1f);
             Sample(NormalizedTime);
             return;
         }

@@ -5,7 +5,8 @@ public class PlayerEntryExitController : MonoBehaviour
     public Transform Actor;
     public CricketPlayerAnimationController Animation;
     public Vector3 Pavilion = new Vector3(-8f, 0f, 16.5f);
-    public float Speed = 3.1f;
+    public float Speed = 1.75f;
+    float groundSpeed;
 
     Vector3 goal;
     bool moving;
@@ -32,6 +33,7 @@ public class PlayerEntryExitController : MonoBehaviour
         Actor.gameObject.SetActive(true);
         Actor.position = new Vector3(Pavilion.x, 0f, Pavilion.z);
         goal = new Vector3(crease.x, 0f, crease.z);
+        groundSpeed = 0;
         moving = true;
         leaving = false;
         Face(goal, true);
@@ -51,6 +53,7 @@ public class PlayerEntryExitController : MonoBehaviour
 
         Animation = Actor.GetComponentInChildren<CricketPlayerAnimationController>(true);
         goal = new Vector3(Pavilion.x, 0f, Pavilion.z);
+        groundSpeed = 0;
         moving = true;
         leaving = true;
         walkPlaying = false;
@@ -91,12 +94,10 @@ public class PlayerEntryExitController : MonoBehaviour
 
         if (leaving && Time.time < reactionUntil) return;
         if (!walkPlaying) BeginWalk();
-        Face(goal);
-        Vector3 next = Vector3.MoveTowards(Actor.position, goal, Speed * Time.deltaTime);
-        next.y = 0f;
-        Actor.position = next;
-
-        if (Vector3.Distance(Actor.position, goal) < 0.2f)
+        bool arrived = GroundMotion.Step(Actor, goal, ref groundSpeed, Speed,
+            reversed: Actor.GetComponent<CricketPlayerController>() == null);
+        GroundMotion.Animate(Actor, groundSpeed);
+        if (arrived)
         {
             moving = false;
             walkPlaying = false;
