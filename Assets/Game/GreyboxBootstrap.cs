@@ -88,8 +88,7 @@ public class GreyboxBootstrap : MonoBehaviour
         bowlerWicket.SetArmed(false);
         if (venueLoaded)
         {
-            HideRenderers(wicket.gameObject);
-            HideRenderers(bowlerWicket.gameObject);
+            StrikeParkVenue.HideStaticWickets();
         }
 
         Color kingsTeal = new Color(0.055f, 0.486f, 0.482f);
@@ -127,6 +126,7 @@ public class GreyboxBootstrap : MonoBehaviour
 
         BatSwing swing = batter.AddComponent<BatSwing>();
         swing.BatVisual = bat;
+        swing.AssistanceTolerance = .085f;
         swing.HitBox = hitBox;
         swing.Figure = batterFigure;
         swing.Animation = batterModel.GetComponent<CricketPlayerAnimationController>();
@@ -183,13 +183,14 @@ public class GreyboxBootstrap : MonoBehaviour
         ballObject.transform.position = PitchDimensions.BowlerRelease;
         ballObject.transform.localScale = Vector3.one * (PitchDimensions.BallRadius * 2f);
         ballObject.GetComponent<Renderer>().sharedMaterial = ballMat;
+        CricketBallAppearance.Build(ballObject.transform, ballMat);
         Rigidbody body = ballObject.AddComponent<Rigidbody>();
         body.mass = 0.16f;
         CricketBall ball = ballObject.AddComponent<CricketBall>();
         TrailRenderer trail = ballObject.AddComponent<TrailRenderer>();
-        trail.time = 0.28f;
-        trail.startWidth = 0.045f;
-        trail.endWidth = 0.01f;
+        trail.time = 0.10f;
+        trail.startWidth = 0.013f;
+        trail.endWidth = 0.002f;
         trail.material = MakeMaterial(new Color(0.95f, 0.9f, 0.62f));
 
         GameObject shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -252,6 +253,8 @@ public class GreyboxBootstrap : MonoBehaviour
         director.BowlerWicket = bowlerWicket;
         director.BatterActor = batter.transform;
         director.BowlerActor = bowlerActor.transform;
+        if (motion == null || !motion.Ready || bowlerActor.GetComponentInChildren<AthleteMotion>() == null || !venueLoaded)
+            Debug.LogWarning("Realism over asset pack is incomplete. Use Cricket > Install Realism Over Asset Pack; fallback meshes are not the visual benchmark.");
         batterControl.Director = director;
         cameras.Director = director;
         follow.Director = director;
@@ -333,6 +336,8 @@ public class GreyboxBootstrap : MonoBehaviour
         hud.Stumps = wicket.transform;
         director.Hud = hud;
 
+        if (RealismOverSmokeTest.ShouldRun()) gameObject.AddComponent<RealismOverSmokeTest>().Director = director;
+
         if (GetComponent<Phase1SelfTest>() == null && Phase1SelfTest.ShouldRun())
         {
             gameObject.AddComponent<Phase1SelfTest>().Director = director;
@@ -366,9 +371,21 @@ public class GreyboxBootstrap : MonoBehaviour
         PlayerFigure.Attach(root.transform, shirt, trousers, skin, helmet, withHelmet, pads);
     }
 
+    static CatalogPlayer FieldingPlayer(int index)
+    {
+        var team = PlayerCatalog.LoadTeam("ridge-falcons");
+        int n = 0;
+        for (int i = 0; i < team.Count; i++)
+        {
+            if (i == 5 || i == 8) continue;
+            if (n++ == index) return team[i];
+        }
+        return null;
+    }
+
     static Fielder[] CreateFielders(Color shirt, Color trousers, Color skin)
     {
-        string[] names = { "Point", "Cover", "MidOff", "MidOn", "Midwicket", "FineLeg", "LongOff" };
+        string[] names = { "Point", "Cover", "MidOff", "MidOn", "Midwicket", "FineLeg", "LongOff", "DeepSquareLeg", "ThirdMan" };
         Vector3[] homes =
         {
             new Vector3(12f, 0f, 10f),
@@ -377,7 +394,9 @@ public class GreyboxBootstrap : MonoBehaviour
             new Vector3(-8f, 0f, -4f),
             new Vector3(-14f, 0f, 2f),
             new Vector3(-10f, 0f, 12f),
-            new Vector3(6f, 0f, -18f)
+            new Vector3(6f, 0f, -38f),
+            new Vector3(-38f, 0f, 7f),
+            new Vector3(31f, 0f, 40f)
         };
 
         Fielder[] fielders = new Fielder[names.Length];
@@ -388,7 +407,7 @@ public class GreyboxBootstrap : MonoBehaviour
             Fielder fielder = body.AddComponent<Fielder>();
             fielder.RoleName = names[i];
             fielder.Home = homes[i];
-            GameObject model = CricketPlayerFactory.Spawn(names[i] + "Model", homes[i], CricketRole.Fielder, null, i + 3, shirt, trousers, null);
+            GameObject model = CricketPlayerFactory.Spawn(names[i] + "Model", homes[i], CricketRole.Fielder, FieldingPlayer(i), i + 3, shirt, trousers, null);
             model.transform.SetParent(body.transform, true);
             fielder.Figure = body.GetComponentInChildren<PlayerFigure>();
             fielders[i] = fielder;
@@ -403,14 +422,14 @@ public class GreyboxBootstrap : MonoBehaviour
         root.transform.position = basePosition;
 
         Transform[] stumps = new Transform[3];
-        float spacing = PitchDimensions.StumpWidth * 0.5f;
+        float spacing = (PitchDimensions.StumpWidth - PitchDimensions.StumpRadius * 2f) * .5f;
         for (int i = 0; i < 3; i++)
         {
             GameObject stump = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             stump.name = "Stump" + i;
             stump.transform.SetParent(root.transform, false);
             stump.transform.localPosition = new Vector3((i - 1) * spacing, PitchDimensions.StumpHeight * 0.5f, 0f);
-            stump.transform.localScale = new Vector3(PitchDimensions.StumpRadius * 5f, PitchDimensions.StumpHeight * 0.55f, PitchDimensions.StumpRadius * 5f);
+            stump.transform.localScale = new Vector3(PitchDimensions.StumpRadius * 2f, PitchDimensions.StumpHeight * .5f, PitchDimensions.StumpRadius * 2f);
             stump.GetComponent<Renderer>().sharedMaterial = material;
             if (!solidStumps)
             {

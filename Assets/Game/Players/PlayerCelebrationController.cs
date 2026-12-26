@@ -56,17 +56,7 @@ public class PlayerCelebrationController : MonoBehaviour
             return;
         }
 
-        int limit = Mathf.Min(3, Fielders.Length);
-        for (int i = 0; i < limit; i++)
-        {
-            if (Fielders[i] == null)
-            {
-                continue;
-            }
-
-            Fielders[i].position = Vector3.MoveTowards(Fielders[i].position, Bowler.position + new Vector3(0.6f * (i - 1), 0f, 0.4f), 3.2f * Time.deltaTime);
-        }
-
+        // Celebrate at the fielding location; recovery then walks back.
         if (Time.time >= until)
         {
             active = false;

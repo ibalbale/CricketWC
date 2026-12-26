@@ -119,7 +119,7 @@ public class StumpWicket : MonoBehaviour
             if (Bails[i].GetComponent<Collider>() == null)
             {
                 BoxCollider bailCollider = Bails[i].gameObject.AddComponent<BoxCollider>();
-                bailCollider.size = new Vector3(0.12f, 0.04f, 0.04f);
+                bailCollider.size = new Vector3(1f, 2f, 1f);
             }
 
             Rigidbody bailBody = Bails[i].GetComponent<Rigidbody>();
@@ -139,7 +139,7 @@ public class StumpWicket : MonoBehaviour
 
         if (Director != null)
         {
-            Director.NotifyStumpHit(ball);
+            Director.NotifyStumpHit(ball, this);
         }
     }
 }

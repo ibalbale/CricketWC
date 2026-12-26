@@ -31,11 +31,7 @@ public class TimingMeterHud : MonoBehaviour
     {
         if (Director == null) return;
         EnsureStyles();
-        if (Director.DeliveryLive || Director.BallInPlay)
-        {
-            DrawBallMarker();
-            DrawWorldLabel(Ball, "Ball", new Color(1f, 0.95f, 0.2f), 0.22f);
-        }
+        if (ShowDiagnostics && (Director.DeliveryLive || Director.BallInPlay)) DrawBallMarker();
 
         // Work in safe-area logical pixels. Scale down only as needed on
         // narrow mobile screens; keep the panel pinned to the top-left.

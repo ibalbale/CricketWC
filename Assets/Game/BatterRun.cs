@@ -4,7 +4,9 @@ public class BatterRun : MonoBehaviour
 {
     public Transform Batter;
     public Transform NonStriker;
-    public float Speed = 6.4f;
+    public float Speed = 5.1f;
+    float batterSpeed, partnerSpeed;
+    bool queued;
 
     public bool Running { get; private set; }
     public int CompletedRuns { get; private set; }
@@ -34,27 +36,34 @@ public class BatterRun : MonoBehaviour
 
         BatterSafe = true;
         CompletedRuns = 0;
+        queued = false;
+        batterSpeed = partnerSpeed = 0;
         Running = false;
         TargetStumps = PitchDimensions.BowlerStumps;
     }
 
+    public void RequestRun()
+    {
+        if (Running) { queued = true; return; }
+        StartRun();
+    }
+
+    public void CancelQueuedRun() => queued = false;
+
     public void StartRun()
     {
-        if (Batter == null)
-        {
-            return;
-        }
-
+        if (Batter == null || Running) return;
         Running = true;
         BatterSafe = false;
-        batterGoal = new Vector3(PitchDimensions.BowlerStumps.x - 0.7f, Batter.position.y, PitchDimensions.BowlerStumps.z + 1.1f);
-        TargetStumps = PitchDimensions.BowlerStumps;
-        PlayRun(Batter);
+        bool towardBowler = CompletedRuns % 2 == 0;
+        batterGoal = towardBowler ? new Vector3(-.7f, Batter.position.y, PitchDimensions.BowlerStumps.z + 1.35f) :
+            new Vector3(-.7f, Batter.position.y, PitchDimensions.BatterCrease.z - .10f);
+        TargetStumps = towardBowler ? PitchDimensions.BowlerStumps : PitchDimensions.BatterStumps;
         if (NonStriker != null)
-        {
-            nonStrikerGoal = new Vector3(PitchDimensions.BatterStumps.x + 0.8f, NonStriker.position.y, PitchDimensions.BatterCrease.z);
-            PlayRun(NonStriker);
-        }
+            nonStrikerGoal = towardBowler ? new Vector3(.8f, NonStriker.position.y, PitchDimensions.BatterCrease.z - .10f) :
+                new Vector3(.8f, NonStriker.position.y, PitchDimensions.BowlerStumps.z + 1.35f);
+        batterSpeed = partnerSpeed = 0;
+        PlayRun(Batter); PlayRun(NonStriker);
     }
 
     public void StopRun() => RestoreHomes(true);
@@ -62,6 +71,7 @@ public class BatterRun : MonoBehaviour
     public void RestoreHomes(bool playStance)
     {
         Running = false;
+        queued = false;
         BatterSafe = true;
         if (Batter != null)
         {
@@ -81,6 +91,7 @@ public class BatterRun : MonoBehaviour
     public void CancelRun()
     {
         Running = false;
+        queued = false;
         BatterSafe = true;
     }
 
@@ -91,24 +102,19 @@ public class BatterRun : MonoBehaviour
             return;
         }
 
-        FaceRun(Batter, batterGoal, true);
-        Batter.position = Vector3.MoveTowards(Batter.position, batterGoal, Speed * Time.deltaTime);
-        bool nonStrikerHomeSafe = true;
-        if (NonStriker != null)
-        {
-            FaceRun(NonStriker, nonStrikerGoal, false);
-            NonStriker.position = Vector3.MoveTowards(NonStriker.position, nonStrikerGoal, Speed * Time.deltaTime);
-            nonStrikerHomeSafe = FlatGap(NonStriker.position, nonStrikerGoal) < 0.35f;
-        }
+        bool first = GroundMotion.Step(Batter, batterGoal, ref batterSpeed, Speed, reversed: true);
+        GroundMotion.Animate(Batter, batterSpeed);
+        bool second = NonStriker == null || GroundMotion.Step(NonStriker, nonStrikerGoal, ref partnerSpeed, Speed);
+        if (NonStriker != null) GroundMotion.Animate(NonStriker, partnerSpeed);
 
-        if (FlatGap(Batter.position, batterGoal) < 0.35f && nonStrikerHomeSafe)
+        if (first && second)
         {
             BatterSafe = true;
             CompletedRuns++;
             Running = false;
-            PlayStance(Batter);
-            PlayStance(NonStriker);
-            TargetStumps = PitchDimensions.BatterStumps;
+            PlayStance(Batter); PlayStance(NonStriker);
+            if (queued) { queued = false; StartRun(); }
+            else TargetStumps = CompletedRuns % 2 == 0 ? PitchDimensions.BatterStumps : PitchDimensions.BowlerStumps;
         }
     }
 

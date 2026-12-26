@@ -30,6 +30,14 @@ public static class StrikeParkVenue
         return true;
     }
 
+    public static void HideStaticWickets()
+    {
+        GameObject venue = GameObject.Find("StrikePark");
+        if (venue == null) return;
+        foreach (Renderer r in venue.GetComponentsInChildren<Renderer>(true))
+            if (r.name.Contains("Stump_") || r.name.Contains("Bail_")) r.enabled = false;
+    }
+
     static GameObject LoadVenue()
     {
         GameObject resource = Resources.Load<GameObject>(Application.isMobilePlatform ? "CricketVenue_Mobile" : "CricketVenue_Complete");
